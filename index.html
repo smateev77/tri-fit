@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob: data:; media-src blob:; connect-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Tri Fit</title>
+<meta name="description" content="Free bike-position check from one side-on video. Everything runs in your browser; the video never leaves your device.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a href="./" class="brand"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M8 9 18 12 15 21 23 25" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="9" r="3"/><circle cx="18" cy="12" r="3"/><circle cx="15" cy="21" r="3"/><circle cx="23" cy="25" r="3"/></svg>Tri Fit</a>
+  <span>Your video stays on this device</span>
+</header>
+<main>
+<section id="start">
+  <div class="lead">
+    <h1>Check your aero position from one side-on video</h1>
+    <p>Film 15 seconds on the trainer. The page finds your joints, you correct any it gets wrong, and you see your angles. Then try a saddle, elbow-pad or crank change on screen before you touch the bike.</p>
+    <div class="row"><label class="btn main" for="file">Choose a video</label><input type="file" id="file" accept="video/*,.mov,.mp4,.m4v,.webm"><button id="recBtn">Record a video</button><input type="file" id="shoot" accept="video/*" capture="environment" hidden><button id="example">See an example</button></div>
+    <p><button id="stickBtn" class="link">Want more accuracy? Put stickers on your joints first</button></p>
+    <p class="small" id="fileErr" role="alert"></p>
+    <p class="small">Free, no account. The first video needs about 32 MB of downloads, then it works offline.</p>
+  </div>
+  <canvas id="hero" width="1280" height="980" role="img" aria-label="Drawing of a rider seen from the side, with the measured joints marked"></canvas>
+</section>
+<section id="film">
+  <h2>Film it well and the numbers hold up</h2>
+  <dl>
+    <div><dt>Square to the bike</dt><dd>Camera level at hip height, pointing straight at the side of the bike, 3 m away or more.</dd></div>
+    <div><dt>Main lens, 60 pictures a second</dt><dd>Never the 0.5× wide lens. On an action camera choose Linear.</dd></div>
+    <div><dt>Whole bike in the picture</dt><dd>Phone sideways, on something that doesn't move. Nobody else in view.</dd></div>
+    <div><dt>Stickers help most (optional)</dt><dd>Three small bright stickers on hip, knee and ankle, and the page follows them in every picture. <button id="stickBtn2" class="link">How to find the spots</button></dd></div>
+    <div><dt>Ride as you race</dt><dd>Warm up, settle in your normal position, hold 80 to 95 rpm. Fitted clothing, good light.</dd></div>
+  </dl>
+</section>
+
+<section id="stick" hidden>
+  <h2>Put stickers on your joints</h2>
+  <div class="two">
+    <div>
+      <p>A camera can't see bones, but you can feel them. Three stickers on the leg nearest the camera give the page fixed points to follow in every picture. This is how fitting studios do it.</p>
+      <ul class="plain"><li><b>What:</b> round, matt stickers about 25 mm across, all the same bright colour. Pick one that is nowhere on your skin, clothes, shoes or bike, such as bright green.</li>
+      <li><b>Who:</b> ask someone to help. The hip moves when you bend down to reach it.</li>
+      <li><b>Where:</b> green spots 1 to 3 are the ones that matter. White spots 4 to 6 are optional.</li></ul>
+    </div>
+    <canvas id="stickMap" width="1280" height="980" role="img" aria-label="Rider from the side with six numbered sticker spots: hip, knee, ankle, shoulder, elbow and wrist"></canvas>
+  </div>
+  <ol class="spots">
+    <li><svg viewBox="0 0 240 200" role="img" aria-label="Side of the hip: the bump at the top of the thigh bone, about a hand below the top edge of the pelvis"><path class="skin" d="M62 0C58 34 40 62 42 96c2 34 14 60 18 104h104c2-46 14-78 10-116-3-28-14-52-14-84z"/><path class="bone" d="M66 52c8-22 34-34 62-30 16 2 28 12 30 24 1 9-8 12-12 20-5 10-8 22-18 30-9 7-23 6-30-2-8-10-10-18-20-24-8-5-15-10-12-18z"/><path class="bone" d="M100 101c5-9 20-10 27-2 7 9 6 20 3 30-3 14 0 44 2 71h-28c1-26 1-52-3-70-2-10-6-20-1-29z"/><path class="dim" d="M196 25v84M190 25h12M190 109h12"/><text x="204" y="64">one</text><text x="204" y="78">hand</text><circle class="dot" cx="114" cy="109" r="11"/><text class="num" x="114" y="114">1</text><path class="no" d="M77 29l14 14m0-14l-14 14"/><text x="236" y="194" text-anchor="end">front →</text></svg><div><h3>1. Hip</h3><p class="small">The bump at the top of the thigh bone (greater trochanter)</p><ol class="how"><li>Stand with your weight on the other leg.</li><li>Lay a flat palm on the side of your hip, about a hand’s width below the top edge of the pelvis.</li><li>Turn your foot in and out. A hard bump rolls under your palm.</li><li>Find its middle with two fingertips. The sticker goes there, on tight shorts.</li></ol><p class="wrongly"><b>Not</b> the edge of the pelvis at your belt line. That is the mistake to watch for.</p></div></li>
+    <li><svg viewBox="0 0 240 200" role="img" aria-label="Outside of the knee: the bump on the thigh bone just above the joint crease"><path class="skin" d="M20 14C64 20 116 22 158 40c26 12 34 34 26 58-6 20-16 34-20 56-2 16-2 30-2 46H84c0-22-4-44-2-66 1-14 0-22-12-28C52 98 34 92 14 88z"/><path class="bone" d="M18 36c40 4 78 6 106 10 18 2 34 10 38 26 3 14-6 26-20 28-14 1-22-6-32-10C84 80 50 72 16 66z"/><path class="bone" d="M100 112c16-6 40-4 56 2 6 4 4 14-1 22-6 14-8 40-9 64h-24c1-24-2-46-12-62-6-10-16-20-10-26z"/><path class="bone" d="M88 128c4-8 16-8 20 0 3 8-2 16-3 28v44H94v-44c-1-12-9-20-6-28z"/><path class="bone" d="M172 58c8 0 14 10 12 22-2 10-8 16-13 14-5-3-5-32 1-36z"/><path class="crease" d="M92 105c24 3 50 2 74-1"/><text x="8" y="112">joint crease</text><path class="lead" d="M72 108h18"/><circle class="dot" cx="134" cy="82" r="11"/><text class="num" x="134" y="87">2</text><path class="no" d="M91 126l14 14m0-14l-14 14"/><text x="236" y="194" text-anchor="end">front →</text></svg><div><h3>2. Knee</h3><p class="small">The bump on the outer side of the thigh bone (lateral femoral condyle)</p><ol class="how"><li>Sit with the knee bent.</li><li>Slide a finger from the kneecap round to the outside and feel the joint crease open and close as you move the lower leg.</li><li>Go up from the crease onto the bony bump just above it.</li><li>Bend and straighten the knee. The right spot hardly moves.</li></ol><p class="wrongly"><b>Not</b> the kneecap, and not the small round knob below the crease and further back. That one is on the lower leg.</p></div></li>
+    <li><svg viewBox="0 0 240 200" role="img" aria-label="Outer ankle: the centre of the round bone on the outside"><path class="skin" d="M66 0c2 40-4 76-8 104-4 22-14 36-10 52 4 14 20 18 44 18h112c14 0 20-8 14-18-10-16-44-22-66-38-14-10-18-30-18-56 0-22 2-42 4-62z"/><path class="bone" d="M92 0h32c-1 32-2 62 4 90 1 10-8 14-18 14-12 0-20-4-20-12 2-30 3-60 2-92z"/><path class="bone" d="M78 0h12c0 34-2 60 4 84 5 12 8 26 0 34-8 6-18 0-20-10-2-12 2-22 3-34 1-26 1-50 1-74z"/><path class="bone" d="M60 128c10-8 30-8 48-12 20-4 34 0 46 12 14 10 34 14 48 24 6 6 2 12-6 12h-70c-14 0-22-8-34-6-12 4-24 8-32 0-6-8-8-22 0-30z"/><circle class="dot" cx="86" cy="102" r="11"/><text class="num" x="86" y="107">3</text><text x="236" y="120" text-anchor="end">toes →</text></svg><div><h3>3. Ankle</h3><p class="small">The outer ankle bone (lateral malleolus)</p><ol class="how"><li>Feel the round bone that sticks out on the outside of your ankle.</li><li>Put the sticker on its centre, where it sticks out most.</li><li>Fold the sock down if it covers the bone.</li></ol><p class="wrongly"><b>Not</b> on the shoe or the sock.</p></div></li>
+  </ol>
+  <h3>Check them on the bike</h3>
+  <p>Skin and shorts slide over the bones, so where you stand is not where you ride. Sit in your riding position with that foot at the bottom, feel for each bump again, and move the sticker onto it. At the knee, 1 cm of error changes the angle by about 4°. For a repeat check, take the stickers off, place them again and film a second clip.</p>
+  <details><summary>Three more for the upper body (optional)</summary>
+  <ol class="spots">
+    <li><svg viewBox="0 0 240 200" role="img" aria-label="Top of the shoulder: the outer end of the collarbone"><path class="skin" d="M22 200c0-60 6-108 34-134 20-18 52-26 78-18 34 10 50 40 54 74 3 28 4 52 4 78z"/><path class="bone" d="M86 100c14-12 40-12 50 2 8 12 6 26-2 38-4 20-3 40-3 60h-30c1-20 1-42-3-58-10-10-22-30-12-42z"/><path class="bone" d="M30 92c16-14 40-26 66-30 14-2 28 0 32 8 3 8-6 12-18 12-22 0-44 10-62 28-10 8-24-10-18-18z"/><path class="bone" d="M120 66c22-4 48 2 70 18l-6 10c-20-12-40-16-60-14z"/><circle class="dot" cx="110" cy="70" r="11"/><text class="num" x="110" y="75">4</text><text x="196" y="80">collar</text><text x="196" y="94">bone</text><text x="236" y="194" text-anchor="end">front →</text></svg><div><h3>4. Shoulder</h3><p class="small">The outer end of the shoulder’s bony roof (acromion)</p><ol class="how"><li>Follow the collarbone outwards to the top of the shoulder.</li><li>Feel the flat bony edge just before the arm begins.</li><li>Put the sticker on that edge once your arms are on the aerobars.</li></ol><p class="wrongly"><b>Not</b> the soft muscle on the outside of the arm.</p></div></li>
+    <li><svg viewBox="0 0 240 200" role="img" aria-label="Outside of the elbow: the bump just beside the end of the crease"><path class="skin" d="M66 0c-4 40-14 70-14 104 0 26 18 44 46 46 44 4 92 0 142 2V84c-34 0-66 0-86-8-14-6-16-40-14-76z"/><path class="bone" d="M88 0h28c0 30 0 56 8 74 8 14 4 30-8 36-16 6-34 0-40-12-5-12 6-24 8-38 3-20 4-40 4-60z"/><path class="bone" d="M62 100c6-6 14 6 24 14 20 10 44 10 154 8v16c-60 2-120 6-154 0-20-4-32-26-24-38z"/><path class="bone" d="M128 92c10-4 16 2 22 4 30 4 60 4 90 4v13c-34 0-66 2-92 0-12 0-24-4-24-10 0-5 0-9 4-11z"/><path class="crease" d="M154 77c-8 2-14 6-20 12"/><circle class="dot" cx="107" cy="88" r="11"/><text class="num" x="107" y="93">5</text><path class="no" d="M61 105l14 14m0-14l-14 14"/></svg><div><h3>5. Elbow</h3><p class="small">The bump on the outside of the upper arm bone (lateral epicondyle)</p><ol class="how"><li>Bend the elbow to a right angle.</li><li>Follow the crease to its outer end.</li><li>The bump is just past it, towards the back.</li></ol><p class="wrongly"><b>Not</b> the point of the elbow you lean on.</p></div></li>
+    <li><svg viewBox="0 0 240 200" role="img" aria-label="Outer back of the wrist: the knob on the little-finger side"><path class="skin" d="M0 66c40-2 80 0 108 6 30 4 66 0 100 8 18 4 22 20 10 28-20 12-50 24-82 28C92 142 50 146 0 146z"/><path class="bone" d="M0 78c36 0 70 0 98 2 10 2 14 24 4 28-30 0-66-2-102-2z"/><path class="bone" d="M0 114c30 0 58 2 80 0 12-4 26 0 26 9s-10 13-24 11c-26-4-54-4-82-4z"/><path class="bone" d="M112 82c12-4 26 0 32 6 4 12 0 30-8 38-10 4-20 0-22-8-4-12-6-28-2-36z"/><path class="bone" d="M150 88l54 2v10l-54 0zM148 104l50 2-2 9-49-2zM142 118l40 4-4 8-38-3z"/><circle class="dot" cx="94" cy="122" r="11"/><text class="num" x="94" y="127">6</text><text x="236" y="152" text-anchor="end">little-finger side</text></svg><div><h3>6. Wrist</h3><p class="small">The knob on the little-finger side (ulnar styloid)</p><ol class="how"><li>Look at the back of your wrist.</li><li>Feel the round knob on the little-finger side.</li><li>Put the sticker on it, facing the camera, with your hands on the extensions.</li></ol><p class="wrongly"><b>Not</b> on a glove or a watch.</p></div></li>
+  </ol></details>
+  <div class="row"><button id="stickRec" class="main">Stickers are on: record now</button><button id="stickFile">Choose a video with stickers</button><button id="stickHome">Back</button></div>
+  <p class="small">After the joints are found, you tap each sticker once and the page follows it through the clip. No single placement is perfect: even trained examiners can be 15 mm or more apart at the hip. Use the same spots every time and you can compare sessions.</p>
+</section>
+
+<section id="record" hidden>
+  <h2>Record your clip here</h2>
+  <div class="two">
+    <div id="camBox"><video id="cam" autoplay muted playsinline></video><b id="count" aria-live="off"></b></div>
+    <div>
+      <form id="recF">
+        <label>Camera<select id="camPick"></select></label>
+        <label>Time to get on the bike<select id="wait"><option value="10">10 seconds</option><option value="20" selected>20 seconds</option><option value="40">40 seconds</option></select></label>
+        <label>Recording length<select id="recLen"><option value="15">15 seconds</option><option value="25" selected>25 seconds</option><option value="40">40 seconds</option></select></label>
+        <button type="button" id="recGo" class="main" disabled>Start</button>
+      </form>
+      <p class="small" id="recSay" role="status"></p>
+      <ul class="plain"><li>Camera level at hip height, 3 m from the bike, square to it.</li><li>Whole rider and both wheels in the picture.</li><li>Three short beeps, then a long one: recording. Be pedalling steadily by then.</li><li>The clip stays on this device. No sound is recorded.</li></ul>
+      <p class="small">An iPhone placed near a Mac can appear in the camera list and is a much better choice than the built-in camera.</p>
+      <button id="recHome">Back</button>
+    </div>
+  </div>
+</section>
+
+<section id="setup" hidden>
+  <h2>Pick the steadiest part of the clip</h2>
+  <div class="two">
+    <div><div id="vwrap"><video id="video" muted playsinline controls preload="auto"></video><canvas id="pick"></canvas></div>
+      <p class="small"><button id="boxBtn" class="link">Someone else in view? Draw a box around the rider</button> <a id="keepClip" hidden>Save this recording</a></p></div>
+    <form id="opts">
+      <label>Start at (seconds)<input id="from" type="number" min="0" step="0.5" value="0" inputmode="decimal"></label>
+      <button type="button" id="useNow">Start at the picture shown</button>
+      <label>Length<select id="len"><option value="8">8 seconds</option><option value="12" selected>12 seconds</option><option value="16">16 seconds</option></select></label>
+      <label>Bike<select id="bike"><option value="tt">Triathlon or time trial, on aerobars</option><option value="road">Road, racing</option><option value="comfort">Road, relaxed</option><option value="other">Gravel, mountain or other</option></select></label>
+      <label>Effort in the clip<select id="effort"><option value="hard">Hard, race effort</option><option value="easy">Easy</option></select></label>
+      <label>Crank length now<select id="crank"></select></label>
+      <label>What changed since last time?<input id="note" maxlength="80" placeholder="Saddle up 5 mm"></label>
+      <label class="tick"><input type="checkbox" id="stickOn"> I have stickers on my joints</label>
+      <button class="main" id="go">Find my joints</button>
+    </form>
+  </div>
+</section>
+
+<section id="busy" hidden aria-live="polite">
+  <h2 id="busyT">Loading the joint finder</h2>
+  <div class="bar"><i id="barI"></i></div>
+  <p id="busyP"></p>
+  <canvas id="live"></canvas>
+  <p><button id="cancel">Stop</button></p>
+</section>
+
+<section id="review" hidden>
+  <h2>Are the points on your joints?</h2>
+  <div id="hold" hidden><p id="holdSay" role="status"></p><div class="row"><button id="whole"></button><button id="part">Choose another part of the clip</button></div></div>
+  <p id="revHint">You don't need to know anatomy. The joint finder places the points; you only look for one that is clearly wrong, such as a hip point on the waist or a point on the other leg. If all four pictures look sensible, press “No point is clearly wrong”. The knee check is an optional second opinion.</p>
+  <div class="desk">
+    <div class="stage"><canvas id="mark" tabindex="0" aria-label="Rider with joint points. Choose a joint, then use the arrow keys to move it."></canvas><canvas id="loupe" width="180" height="180" hidden></canvas></div>
+    <div id="guide" hidden>
+      <h3 id="gStep"></h3>
+      <p id="gText" aria-live="polite"></p>
+      <div class="row"><button id="gNext" class="main" disabled>Next</button><button id="gBack">Back</button><button id="gSkip" hidden>No sticker here</button><button id="gStop">Stop, keep nothing</button></div>
+      <p class="small" id="gHint">The automatic point is hidden on purpose, so it can't steer you. Tap, then drag or use the arrow keys to fine-tune.</p>
+      <label class="small tick" id="stuckL"><input type="checkbox" id="stuck"> I had stickers on these bony points</label>
+    </div>
+    <div id="tools">
+      <div class="row"><button id="gStart">Check the knee in nine taps</button></div>
+      <p class="small" id="gDone" aria-live="polite"></p>
+      <h3>Crank position</h3><div id="tabs" class="seg" role="group" aria-label="Crank position"></div>
+      <h3>Joint</h3><div id="joints" class="seg" role="group" aria-label="Joint"></div>
+      <div class="row"><button id="ok" class="main">No point is clearly wrong</button><button id="undo">Undo</button></div>
+      <div class="row"><button id="own" hidden>Start from my corrections</button></div>
+      <div class="row"><button id="same">Shift this joint the same in all four</button><button id="clear">Clear corrections</button></div>
+      <div class="row"><button id="other">Show another stroke</button><button id="level" aria-pressed="false">Level the picture</button><button id="bb" aria-pressed="false">Mark crank and pedal axle</button><button id="swap">Use the other leg</button></div>
+      <p class="small" id="revState" aria-live="polite"></p>
+      <h3>More accuracy</h3>
+      <div class="row"><button id="findStick">I have stickers on: find them</button><button id="slow" hidden>Slow accuracy check, about 3 minutes</button></div>
+      <div id="srcBox" hidden><p class="small">Use the points from</p><div id="srcPick" class="seg" role="group" aria-label="Where the points come from"></div>
+        <table id="srcT"><thead><tr></tr></thead><tbody></tbody></table><p class="small" id="srcSay" aria-live="polite"></p></div>
+    </div>
+  </div>
+</section>
+
+<section id="result" hidden>
+  <div id="advice"></div>
+  <div id="coach" hidden><h2>What to move, in this order</h2><ol id="coachList"></ol></div>
+  <div class="two">
+    <div>
+      <h2>Your angles</h2>
+      <div class="cmp"><label for="against">Compare with</label><select id="against"></select></div>
+      <table id="table"><thead><tr><th>Angle</th><th>Yours</th><th>Target</th><th>Reading</th></tr></thead><tbody></tbody></table>
+      <p class="small">± is how far the true angle could be from the number: measuring error plus stroke-to-stroke variation. Targets are yours to edit. <span id="src"></span></p>
+      <h3>Foot and seat</h3>
+      <table id="extra"><tbody></tbody></table>
+      <p class="small" id="extraSay"></p>
+    </div>
+    <div>
+      <h2>Can you trust this clip?</h2>
+      <ul id="checks"></ul>
+      <h3>Knee bend through the stroke</h3>
+      <canvas id="trace" role="img" aria-label="Knee bend against crank position for every stroke"></canvas>
+      <div class="row"><button id="save" class="main">Save this session</button><button id="pic">Download pictures</button><button id="json">Download data</button><button id="print">Print</button><button id="again">New video</button></div>
+      <p class="small" id="saved" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+<section id="adjust" hidden>
+  <h2>Try a change on screen first</h2>
+  <p id="adjHow"></p>
+  <div class="desk">
+    <div><div class="stage"><canvas id="ghost" role="img" aria-label="Your position now in yellow and after the change in blue"></canvas></div>
+      <div class="seg" id="gtabs" role="group" aria-label="Crank position"></div>
+      <p class="key"><i class="now"></i>Now <i class="new"></i>After the change</p></div>
+    <div>
+      <div id="sliders"></div>
+      <label class="check"><input type="checkbox" id="keep" checked> With a new crank, move saddle and pads so my leg extension and back stay the same</label>
+      <div class="row"><button id="zero">Back to now</button></div>
+      <table id="pred"><thead><tr><th>Angle</th><th>Now</th><th>After</th><th>Change</th></tr></thead><tbody></tbody></table>
+      <p class="outside" id="over" aria-live="polite"></p>
+      <p class="small">Save the session to keep this as your prediction. Next time you film, Compare shows what was expected.</p>
+    </div>
+  </div>
+  <h3>Each adjustment, for your body</h3>
+  <table id="plan" class="stack"><thead><tr><th>Adjustment</th><th>One step does this</th><th>From this clip</th><th></th></tr></thead><tbody></tbody></table>
+  <h3>Crank length</h3>
+  <p id="crankSay"></p>
+  <table id="cranks"><thead><tr><th>Crank</th><th>Saddle, pads</th><th>Tightest hip</th><th>Knee at top</th><th>Push</th></tr></thead><tbody></tbody></table>
+  <p class="small">Saddle, pads: raise or lower both by this to keep your leg extension and back angle. Push: extra push for the same power at the same cadence; most riders spin a little faster instead. In sprint tests, crank length changed peak power by less than 4% across a very wide range, so choose for hip room and comfort, not power.</p>
+  <details><summary>How the screen test works, and its limits</summary>
+    <p>It keeps your limb lengths, feet and elbow pads fixed and works out where the joints must go. Real riders also slide on the saddle and change how they point their toes. Checked against five real changes made by one rider: moving the elbow pads about 48 mm changed the shoulder within 4° of the prediction, and the hip moved the predicted way in four of five, but by less than predicted. A 10 mm change was often lost in the normal difference between two clips, and knee and elbow angles sometimes moved much more than predicted. Use it to pick a direction, change one thing, film again.</p>
+    <p>Millimetres come from your crank length, to about 6%. Marking the pedal axle helps only if you can really see it behind the shoe. The wheelbase is the most exact: press "Level the picture", put the line ends on both wheel hubs, and enter the wheelbase: <label>Wheelbase (mm) <input id="wb" type="number" min="800" max="1300" inputmode="numeric"></label> Do this only if both hubs are at the same height.</p></details>
+</section>
+<section id="history" hidden><h2>Saved on this device</h2><ul id="hist"></ul><p class="small">Angles and notes only, never the video. Clearing your browser data deletes them.</p></section>
+<section id="mineBox" hidden><h2>Your earlier fits</h2><p>From your own videos. Pick one under "Compare with" after you analyse a new clip. This list is only on this computer.</p>
+  <table id="mine"><thead><tr><th>Date</th><th>Knee, longest</th><th>Tightest hip</th><th>Back</th><th>Shoulder</th><th>Advice then</th></tr></thead><tbody></tbody></table></section>
+</main>
+<footer>
+  <p><b>A guide, not a diagnosis.</b> Pain, numbness or an injury needs a physiotherapist or a fitter who can see you in person. A side-on video cannot show knee tracking from the front, leg-length differences or cleat angle.</p>
+  <p>Pose model: RTMPose by OpenMMLab (Apache 2.0), run with ONNX Runtime Web (MIT). <a href="NOTICE.txt">Licences and sources</a></p>
+</footer>
+<script src="core.js"></script>
+<script src="vendor/ort.wasm.min.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>
