@@ -13,7 +13,7 @@ const KNEE = { hard: [30, 40], easy: [33, 43] };
 const TT_KNEE = [32, 38], TT_RANGES = { knee_flexion: [104, 116], hip_closed: [49, 59], hip_open: [77, 97], back_angle: [16, 26], shoulder_angle: [83, 93], arm_angle: [82, 112] };
 const EXTRA = { road: { back_angle: [30, 45] }, comfort: { back_angle: [50, 60] }, tt: TT_RANGES, other: {} };
 /* The rider's own earlier fits. The file is private and only looked for on this computer, never on a public site. */
-let mine = []; if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) fetch('my-fits.json').then(r => r.ok ? r.json() : []).then(j => { mine = j; if (S) fillAgainst(); drawMine(); }).catch(() => {});
+let mine = []; if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) fetch('my-fits.json').then(r => r.ok ? r.json() : []).then(j => { if (store.get('profile', null)?.name) return; mine = j; if (S) fillAgainst(); drawMine(); }).catch(() => {});
 let S = null;             // current session: {track,size,frames,example,marks,...}
 let session = null, stop = false, box0 = null, url = null, sel = 'Hip', tab = 0, history = [], adj = {}, sim = null, slow = 0;
 const show = (...ids) => ['start', 'film', 'stick', 'record', 'setup', 'busy', 'review', 'result', 'adjust', 'history'].forEach(i => { $(i).hidden = !ids.includes(i); });
@@ -358,7 +358,7 @@ $('save').onclick = () => { if (S.example) return void ($('saved').textContent =
 function fillAgainst() { const s = $('against'), keep = s.value, b = [...history, ...mine].filter(h => h.id !== S.date); s.replaceChildren(new Option(b.length ? 'Nothing' : 'No saved sessions yet', ''), ...b.map(h => new Option(label(h), h.id))); s.value = b.some(h => h.id === +keep) ? keep : ''; }
 const label = h => `${new Date(h.id).toLocaleDateString()}, ${h.note || h.name}${h.source === 'stickers' ? ' (stickers)' : ''}`;
 $('against').onchange = drawResult;
-function drawHistory() { $('hist').replaceChildren(...history.map(h => { const l = el('li'), d = el('button', 'Delete'); d.onclick = () => { if (!d.dataset.sure) { d.dataset.sure = 1; d.textContent = 'Really delete?'; return; } history = history.filter(q => q.id !== h.id); store.set('history', history); home(); }; l.append(el('span', label(h)), el('span', `Knee ${Math.round(h.metrics.knee_extension)}°, back ${Math.round(h.metrics.back_angle)}°, ${h.cadence} rpm`), d); return l; })); }
+function drawHistory() { $('hist').replaceChildren(...history.map(h => { const l = el('li'), d = el('button', 'Delete'); d.onclick = () => { if (!d.dataset.sure) { d.dataset.sure = 1; d.textContent = 'Really delete?'; return; } history = history.filter(q => q.id !== h.id); store.set('history', history); home(); }; l.append(el('span', label(h)), el('span', `Knee ${Math.round(h.metrics.knee_extension)}°, back ${Math.round(h.metrics.back_angle)}°, ${h.cadence} rpm`), d, ...[h.setup, h.advice && 'Advice then: ' + h.advice].filter(Boolean).map(t => el('small', t))); return l; })); }
 function drawMine() { $('mineBox').hidden = !mine.length; $('mine').tBodies[0].replaceChildren(...mine.map(h => { const tr = el('tr'), m = h.metrics; tr.append(el('td', new Date(h.id).toLocaleDateString()), ...['knee_extension', 'hip_closed', 'back_angle', 'shoulder_angle'].map(n => el('td', Math.round(m[n]) + '°')), el('td', h.advice)); return tr; })); }
 function save(blob, name) { const a = el('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); }
 const fname = () => (S.name || 'fit').replace(/[^\w-]+/g, '_') + '_' + new Date(S.date).toLocaleDateString('sv');
@@ -367,7 +367,19 @@ $('pic').onclick = async () => { const b = view(), W = 800, k = W / b.w, H = Mat
   for (let f = 0; f < 4; f++) { const ox = f % 2 * W, oy = (f >> 1) * (H + 44) + 44, im = await image(S.key[f].i); x.drawImage(im, b.x, b.y, b.w, b.h, ox, oy, W, H); x.save(); x.beginPath(); x.rect(ox, oy, W, H); x.clip(); skeleton(x, f, 1.3, p => [(p[0] - b.x) * k + ox, (p[1] - b.y) * k + oy]); x.restore(); x.fillStyle = '#111a20'; x.font = '600 24px system-ui,sans-serif'; x.fillText(TAB[f], ox + 12, oy - 13); }
   const m = S.r.metrics; x.font = '24px system-ui,sans-serif'; x.fillText(`Knee ${Math.round(m.knee_extension.value)}° to ${Math.round(m.knee_flexion.value)}°   Hip ${Math.round(m.hip_closed.value)}° to ${Math.round(m.hip_open.value)}°   Back ${Math.round(m.back_angle.value)}°   Shoulder ${Math.round(m.shoulder_angle.value)}°   Elbow ${Math.round(m.arm_angle.value)}°   ${Math.round(S.r.cadence)} rpm`, 12, c.height - 20); c.toBlob(q => save(q, fname() + '.png'), 'image/png'); };
 $('print').onclick = () => print(); $('again').onclick = () => home();
-function home() { stop = true; closeCam(); $('stickOn').checked = false; if (url) { URL.revokeObjectURL(url); url = null; v.removeAttribute('src'); v.load(); } drawHistory(); show('start', 'film', ...(history.length ? ['history'] : [])); scrollTo(0, 0); }
+/* ---------- a rider's file ---------- */
+function drawWho() { const p = store.get('profile', null) || {}; $('who').hidden = !p.name; $('whoName').textContent = p.name || ''; $('facts').replaceChildren(...(p.facts || []).flatMap(([a, b]) => [el('dt', a), el('dd', b)])); $('next').textContent = p.next || ''; }
+$('savePro').onclick = () => { const p = store.get('profile', null) || {}; save(new Blob([JSON.stringify({ app: 'tri-fit-profile', version: 1, ...p, prefs: store.get('prefs', {}), frontPrefs: store.get('frontPrefs', {}), frontCd: store.get('frontCd', null), history, front: store.get('front', []) }, null, 1)], { type: 'application/json' }), `tri-fit-profile${p.name ? '-' + p.name.replace(/[^\p{L}\p{N}]+/gu, '-') : ''}.json`); };
+$('openPro').onclick = () => $('proFile').click();
+$('proFile').onchange = async e => {
+  const f = e.target.files[0], say = $('proSay'); e.target.value = ''; if (!f) return; let p; try { p = F.readProfile(JSON.parse(await f.text())); } catch { say.textContent = 'That is not a Tri Fit profile file.'; return; }
+  const use = () => { const old = Object.keys(localStorage).filter(k => k.startsWith('trifit.')).map(k => [k, localStorage.getItem(k)]); old.forEach(([k]) => localStorage.removeItem(k));
+    if (!Object.entries(p).filter(q => q[1]).every(([k, v]) => store.set(k, v))) { old.forEach(([k, v]) => localStorage.setItem(k, v)); say.textContent = 'This browser would not store it. Nothing was changed.'; return; }
+    location.reload(); };
+  const n = history.length + store.get('front', []).length; if (!n) return use();
+  const b = el('button', 'Replace them'); b.onclick = use; say.replaceChildren(`This device already holds ${n} saved session${n > 1 ? 's' : ''}. Opening this profile replaces them, so save yours to a file first. `, b);
+};
+function home() { stop = true; closeCam(); $('stickOn').checked = false; if (url) { URL.revokeObjectURL(url); url = null; v.removeAttribute('src'); v.load(); } drawHistory(); drawWho(); show('start', 'film', ...(history.length || store.get('profile', null)?.name || store.get('front', []).length ? ['history'] : [])); scrollTo(0, 0); }
 
 /* ---------- try a change ---------- */
 const cranks = () => Array.from({ length: 13 }, (_, i) => 150 + 2.5 * i);

@@ -71,6 +71,9 @@ How well it reads (openly licensed race photos from the internet, not trainer cl
 
 The strong model's outlines were checked by eye only. **Not tested:** a real front clip on a trainer, a rider of known area, or any rider with a measured drag area.
 
+## Moving a profile between devices
+"Save profile to a file" on the start page writes the saved sessions and settings, never a video, to one JSON file. "Open a saved profile" on another device puts them back and replaces what was there, after asking. A profile file holds personal data: do not commit one.
+
 ## Who decides where a joint is?
 
 Nobody can see a joint centre in a side view, so no single source is treated as the truth.
@@ -170,6 +173,8 @@ also differ in cadence, toe angle and camera spot, and the 48 mm figure was itse
 ## Test
 
     pip install playwright && python tests/test_app.py      # uses the installed Chrome
+    python tests/test_front.py                              # front view
+    python tests/test_profile.py                            # opening and saving a rider's file
     python3 tests/test_server.py                            # the Mac helper, without the model
 
 ## Releasing

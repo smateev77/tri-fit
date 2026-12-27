@@ -24,6 +24,8 @@
     <div class="row"><label class="btn main" for="file">Choose a video</label><input type="file" id="file" accept="video/*,.mov,.mp4,.m4v,.webm"><button id="recBtn">Record a video</button><input type="file" id="shoot" accept="video/*" capture="environment" hidden><button id="example">See an example</button></div>
     <p><button id="stickBtn" class="link">Want more accuracy? Put stickers on your joints first</button></p>
     <p><a href="front.html">Front view: frontal area, drag and helmet position</a></p>
+    <p><button id="openPro" class="link">Open a saved profile</button><input type="file" id="proFile" accept=".json,application/json" hidden></p>
+    <p class="small" id="proSay" aria-live="polite"></p>
     <p class="small" id="fileErr" role="alert"></p>
     <p class="small">Free, no account. The first video needs about 32 MB of downloads, then it works offline.</p>
   </div>
@@ -194,7 +196,8 @@
     <p>It keeps your limb lengths, feet and elbow pads fixed and works out where the joints must go. Real riders also slide on the saddle and change how they point their toes. Checked against five real changes made by one rider: moving the elbow pads about 48 mm changed the shoulder within 4° of the prediction, and the hip moved the predicted way in four of five, but by less than predicted. A 10 mm change was often lost in the normal difference between two clips, and knee and elbow angles sometimes moved much more than predicted. Use it to pick a direction, change one thing, film again.</p>
     <p>Millimetres come from your crank length, to about 6%. Marking the pedal axle helps only if you can really see it behind the shoe. The wheelbase is the most exact: press "Level the picture", put the line ends on both wheel hubs, and enter the wheelbase: <label>Wheelbase (mm) <input id="wb" type="number" min="800" max="1300" inputmode="numeric"></label> Do this only if both hubs are at the same height.</p></details>
 </section>
-<section id="history" hidden><h2>Saved on this device</h2><ul id="hist"></ul><p class="small">Angles and notes only, never the video. Clearing your browser data deletes them.</p></section>
+<section id="history" hidden><div id="who" hidden><h2 id="whoName"></h2><dl id="facts"></dl><p id="next"></p></div>
+  <h2>Saved on this device</h2><ul id="hist"></ul><p><button id="savePro">Save profile to a file</button></p><p class="small">Angles and notes only, never the video. Clearing your browser data deletes them.</p></section>
 <section id="mineBox" hidden><h2>Your earlier fits</h2><p>From your own videos. Pick one under "Compare with" after you analyse a new clip. This list is only on this computer.</p>
   <table id="mine"><thead><tr><th>Date</th><th>Knee, longest</th><th>Tightest hip</th><th>Back</th><th>Shoulder</th><th>Advice then</th></tr></thead><tbody></tbody></table></section>
 </main>

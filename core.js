@@ -447,6 +447,15 @@ function synth({ rate = 30, rpm = 88, seconds = 10, face = 1, noise = .8, w = 12
   }
   return { track: { t, P, C: CF }, truth, size: { w, h }, bike: { bb, px, crank: C, face, seat } };
 }
-root.Fit = { harmonic, improve, sameSide, sample, learnSticker, findSticker, coach, kneeAhead, impossible, AHEAD, posture, HOLD, used, kneePictures, kneeMarks, TRUST, foot, seat, keepMarks, useMarks, FOOT_REAL, SEAT_REAL, KP, JOINTS, MOVABLE, SEG, METRICS, NAMES, analyse, keyframes, verdict, checks, advice, synth, shiftAt, applyMarks, simulate, saddleFor, crankAdj, crankTable, plan, solve, STEPS, scaleFromCrank, twoLink, angle, pickSide, median, mean };
+/* A rider's file: saved sessions and settings that move between devices. Anything unexpected is dropped; a wrong file throws. */
+const PREFS = { prefs: ['bike', 'effort', 'crank', 'len'], frontPrefs: ['dist', 'tyre', 'kg', 'helmet', 'watts', 'gear', 'km'] };
+function readProfile(j) {
+  if (!j || j.app !== 'tri-fit-profile') throw new Error('profile');
+  const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', list = v => Array.isArray(v) ? v.slice(0, 60) : [], ok = Number.isFinite, uniq = a => a.filter((h, i) => a.findIndex(q => q.id === h.id) === i);
+  const rows = list(j.history).filter(h => h && ok(h.id) && h.metrics && NAMES.every(n => ok(h.metrics[n]))).map(h => ({ ...h, name: str(h.name, 80), note: str(h.note, 200), setup: str(h.setup, 300), advice: str(h.advice, 300), foot: Array.isArray(h.foot) && h.foot.length === 4 && h.foot.every(ok) ? h.foot : undefined, seat: h.seat && ok(h.seat.angle) ? h.seat : null }));
+  const front = list(j.front).filter(s => s && ok(s.id) && ok(s.cda) && s.m && ok(s.m.area)), keep = k => Object.fromEntries(Object.entries(j[k] || {}).filter(([q, v]) => PREFS[k].includes(q) && ['string', 'number'].includes(typeof v)));
+  return { profile: { name: str(j.name, 60), facts: list(j.facts).filter(f => Array.isArray(f) && f.length === 2).map(f => f.map(v => str(String(v), 160))), next: str(j.next, 600) }, history: uniq(rows).sort((a, b) => b.id - a.id), front: uniq(front), prefs: keep('prefs'), frontPrefs: keep('frontPrefs'), frontCd: ok(j.frontCd?.cda) && ok(j.frontCd?.area) ? j.frontCd : null };
+}
+root.Fit = { readProfile, harmonic, improve, sameSide, sample, learnSticker, findSticker, coach, kneeAhead, impossible, AHEAD, posture, HOLD, used, kneePictures, kneeMarks, TRUST, foot, seat, keepMarks, useMarks, FOOT_REAL, SEAT_REAL, KP, JOINTS, MOVABLE, SEG, METRICS, NAMES, analyse, keyframes, verdict, checks, advice, synth, shiftAt, applyMarks, simulate, saddleFor, crankAdj, crankTable, plan, solve, STEPS, scaleFromCrank, twoLink, angle, pickSide, median, mean };
 if (typeof module !== 'undefined') module.exports = root.Fit;
 })(typeof self !== 'undefined' ? self : globalThis);
