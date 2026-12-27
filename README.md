@@ -11,7 +11,7 @@ measured in the visitor's browser, and nothing is uploaded. There is no server, 
 
 It must be served; opening `index.html` as a file does not work. Any static host will do.
 
-On an Apple-silicon Mac, `mac/setup.sh` adds the slow accuracy check (about 1.7 GB, kept in `~/Library/Application Support/TriFit`)
+On an Apple-silicon Mac, `mac/setup.sh` adds the slow accuracy check and the strong outline model for the front view (about 2.5 GB, kept in `~/Library/Application Support/TriFit`)
 and `mac/Tri Fit.command` starts the page with it at http://127.0.0.1:8765/. Without it the page works the same, minus that button.
 
 ## How it works
@@ -39,6 +39,37 @@ and `mac/Tri Fit.command` starts the page with it at http://127.0.0.1:8765/. Wit
 
 It recommends a move only if every quality check passes, the rider has looked for a point that is clearly wrong, and the whole error band is
 outside the target. Hip, back and shoulder advice needs a target; the page fills in only those with a source.
+
+## Front view: frontal area, drag estimate, cockpit and helmet
+
+`front.html`, `front.js` (page) and `front-core.js` (maths). One front-on clip or photo gives the rider's outline in m², helmet height above
+the shoulders, elbow width, hand height, head movement and knee paths, an estimated drag area, and an ordered list of things to test.
+
+1. **Scale.** The rider marks the top and bottom of the front tyre and enters the distance from phone to front axle. Things nearer the camera
+   look bigger, so each measure is corrected for how far that body part sits behind the axle (0.47 to 0.8 m, a typical aerobar rider).
+   Skipping this matters: moving the reference 0.4 m forward cut measured area by 25% (Olds and Olive 1999).
+2. **Outline.** Eight pictures spread over the pedal stroke. In any browser: RTMDet-Ins tiny (24 MB). On a Mac with the helper: Sapiens2 body parts.
+   Wrong parts can be rubbed out, missed parts painted in.
+3. **Drag area.** (body area + 0.12 m² bicycle) x a drag coefficient of 0.67, range 0.58 to 0.80. Tunnel, one rider in time-trial position:
+   0.211 / 0.34 = 0.62 (Defraeye 2010; we read their 0.34 m² as rider plus bicycle, which the paper does not spell out). Road, 19 riders:
+   0.349 / (0.338 + 0.12) = 0.76, spread about 12% (Peterman 2015, where area explained only 54% of the differences in drag).
+   With one drag area measured on a track, road or in a tunnel, the rider's own coefficient replaces the general one.
+4. **Comparing two clips** uses only the part above the front tyre, which is what head, hands, elbows and helmet change. Under 2% of the
+   whole area is called "no change". A smaller outline is not proof of less drag: in the 2025 arm study area and drag did not always move together.
+5. **Advice** quotes what each study saw, with its source. Most numbers come from one rider or one computer model. The cut-offs for "high head", "wide elbows"
+   and "low hands" are our own, no study gives them. No controlled study was found showing that a wide stance is faster.
+
+How well it reads (openly licensed race photos from the internet, not trainer clips):
+
+| Check | Light model | Strong model |
+|---|---|---|
+| Area above the elbows, 10 photos, against the strong model | +2%, spread 1.1% | - |
+| Whole area, same photos | typically 3.5% off, worst 15% (leg behind the wheel) | - |
+| Head moved down 2 and 4 cm in 5 photos: error in the change, share of area | up to 1.5% | up to 0.9% |
+| Same photo as a shaking 14 s clip: spread between pictures | 0.6% | 0.5% |
+| Time for such a clip on an 8 GB Mac | 33 s | 50 s |
+
+The strong model's outlines were checked by eye only. **Not tested:** a real front clip on a trainer, a rider of known area, or any rider with a measured drag area.
 
 ## Who decides where a joint is?
 

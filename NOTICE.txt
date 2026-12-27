@@ -6,6 +6,10 @@ Tri Fit: third-party parts
    Changed: weights stored at half precision; the calculation is unchanged.
    The model was trained on several public datasets with their own terms, some of which may limit commercial use.
 
+1b. RTMDet-Ins tiny, COCO (vendor/rtmdet-ins-tiny-640.onnx), used by the front view
+   OpenMMLab / MMDetection, Apache License 2.0. https://github.com/open-mmlab/mmdetection
+   ONNX file by tori29umai, https://huggingface.co/tori29umai/rtmdet-ins-onnx-person-masks, unchanged.
+
 2. ONNX Runtime Web 1.31.1 (vendor/ort*), Microsoft, MIT License. https://github.com/microsoft/onnxruntime
 
 3. Knee target: "Cycling Biomechanics Optimization: the (R)evolution of Bicycle Fitting", https://pubmed.ncbi.nlm.nih.gov/31834181/

@@ -1,6 +1,6 @@
 /* Offline copy + the two headers that let the pose model use several CPU cores on hosts where headers can't be set. */
-const V = 'v7', BIG = 'big-v1';
-const SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'icon.svg', 'manifest.webmanifest'];
+const V = 'v9', BIG = 'big-v1';
+const SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'front.html', 'front-core.js', 'front.js', 'icon.svg', 'manifest.webmanifest'];
 addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== V && n !== BIG).map(n => caches.delete(n)))).then(() => clients.claim())));
 const iso = r => { if (!r || r.type === 'opaque' || r.status === 0) return r; const h = new Headers(r.headers);
@@ -8,7 +8,7 @@ const iso = r => { if (!r || r.type === 'opaque' || r.status === 0) return r; co
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h }); };
 addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.endsWith('/sapiens')) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || /\/(sapiens|outline)$/.test(u.pathname)) return;
   const big = u.pathname.includes('/vendor/');
   e.respondWith((async () => {
     const c = await caches.open(big ? BIG : V);

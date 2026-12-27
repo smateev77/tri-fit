@@ -3,14 +3,15 @@
 import functools, http.server, json, os, pathlib, subprocess, sys, threading, time, urllib.parse
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HOME = pathlib.Path(os.environ.get('TRIFIT_HOME') or pathlib.Path.home() / 'Library/Application Support/TriFit')
-PY, MODEL, WORKER = HOME / 'env/bin/python', HOME / 'sapiens2-0.4b', pathlib.Path(__file__).with_name('worker.py')
+PY, MODEL, SEG, WORKER = HOME / 'env/bin/python', HOME / 'sapiens2-0.4b', HOME / 'sapiens2-seg-0.4b', pathlib.Path(__file__).with_name('worker.py')
 IDLE, MAX = 90, 8 << 20
 class Sapiens:
     """One worker process, started on the first picture and stopped after IDLE seconds, so its 1 GB of memory is given back."""
-    def __init__(self): self.p, self.lock, self.last = None, threading.Lock(), 0; threading.Thread(target=self.reap, daemon=True).start()
+    def __init__(self): self.task = 'pose'; self.p, self.lock, self.last = None, threading.Lock(), 0; threading.Thread(target=self.reap, daemon=True).start()
     ready = property(lambda self: PY.exists() and (MODEL / 'model.safetensors').exists())
+    outline = property(lambda self: PY.exists() and (SEG / 'model.safetensors').exists())
     def start(self):
-        self.p = subprocess.Popen([str(PY), '-I', str(WORKER), str(MODEL)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self.p = subprocess.Popen([str(PY), '-I', str(WORKER), str(SEG if self.task == 'seg' else MODEL), self.task], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         if not self.p.stdout.readline(): self.stop(); raise RuntimeError('the model did not start')
     def stop(self):
         if self.p: self.p.kill(); self.p.wait(); self.p = None
@@ -20,8 +21,9 @@ class Sapiens:
             if self.p and time.time() - self.last > IDLE:
                 with self.lock:
                     if time.time() - self.last > IDLE: self.stop()
-    def ask(self, data, box):
+    def ask(self, data, box, task='pose'):
         with self.lock:
+            if task != self.task: self.stop(); self.task = task          # one model in memory at a time
             self.last = time.time()
             if not self.p or self.p.poll() is not None: self.start()
             self.p.stdin.write(json.dumps({'n': len(data), 'box': box}).encode() + b'\n' + data); self.p.stdin.flush(); line = self.p.stdout.readline(); self.last = time.time()
@@ -40,7 +42,7 @@ class H(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if not self.ours(): return
         path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
-        if path == '/sapiens': return self.answer(200, {'ready': sapiens.ready})
+        if path == '/sapiens': return self.answer(200, {'ready': sapiens.ready, 'outline': sapiens.outline})
         if any(s.startswith('.') for s in path.split('/') if s): return self.send_error(404)
         super().do_GET()
     def do_HEAD(self):
@@ -48,11 +50,12 @@ class H(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         if not self.ours(): return
         u = urllib.parse.urlsplit(self.path); n = int(self.headers.get('Content-Length') or 0)
-        if u.path != '/sapiens' or self.headers.get('Content-Type') != 'image/jpeg' or not 0 < n <= MAX: return self.send_error(400)
+        if u.path not in ('/sapiens', '/outline') or self.headers.get('Content-Type') != 'image/jpeg' or not 0 < n <= MAX: return self.send_error(400)
         data = self.rfile.read(n)
-        try: box = [float(v) for v in urllib.parse.parse_qs(u.query)['box'][0].split(',')]; assert len(box) == 4
+        task = 'seg' if u.path == '/outline' else 'pose'
+        try: box = None if task == 'seg' else [float(v) for v in urllib.parse.parse_qs(u.query)['box'][0].split(',')]; assert task == 'seg' or len(box) == 4
         except Exception: return self.send_error(400)
-        try: r = sapiens.ask(data, box); self.answer(500 if 'error' in r else 200, r)
+        try: r = sapiens.ask(data, box, task); self.answer(500 if 'error' in r else 200, r)
         except (BrokenPipeError, ConnectionResetError): sapiens.stop()
         except Exception as e: self.answer(500, {'error': str(e)})
 def make(port=8765): return http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(H, directory=str(ROOT)))
