@@ -60,3 +60,4 @@ footer{border-top:1px solid var(--line);padding-block:20px 40px;font-size:14px;c
 
 #facts{display:grid;grid-template-columns:max-content 1fr;gap:.25rem 1.25rem;margin:.5rem 0 1rem}#facts dt{opacity:.75}#facts dd{margin:0}#hist li small{flex-basis:100%;display:block}
 @media(max-width:520px){#facts{grid-template-columns:1fr}#facts dd{margin-bottom:.4rem}}
+#proForm{max-width:640px;margin-bottom:1.5rem}#proRows{display:grid;gap:8px}.fact{display:grid;grid-template-columns:2fr 3fr;gap:8px}.fact input,#proForm textarea{width:100%;min-width:0;box-sizing:border-box;font:inherit}

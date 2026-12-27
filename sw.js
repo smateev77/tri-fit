@@ -1,5 +1,5 @@
 /* Offline copy + the two headers that let the pose model use several CPU cores on hosts where headers can't be set. */
-const V = 'v11', BIG = 'big-v1';
+const V = 'v12', BIG = 'big-v1';
 const SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'front.html', 'front-core.js', 'front.js', 'icon.svg', 'manifest.webmanifest'];
 addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== V && n !== BIG).map(n => caches.delete(n)))).then(() => clients.claim())));

@@ -72,7 +72,7 @@ How well it reads (openly licensed race photos from the internet, not trainer cl
 The strong model's outlines were checked by eye only. **Not tested:** a real front clip on a trainer, a rider of known area, or any rider with a measured drag area.
 
 ## Moving a profile between devices
-"Save profile to a file" on the start page writes the saved sessions and settings, never a video, to one JSON file. "Open a saved profile" on another device puts them back and replaces what was there, after asking. A profile file holds personal data: do not commit one.
+"Save profile to a file" on the start page writes the saved sessions and settings, never a video, to one JSON file. "Open a saved profile" on another device puts them back and replaces what was there, after asking. Name, bike details and next step can be edited on the start page. A profile file holds personal data: do not commit one.
 
 ## Who decides where a joint is?
 
