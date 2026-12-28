@@ -333,6 +333,7 @@ function drawResult() {
 function drawCoach(T, chk) {
   const box = $('coach'); box.hidden = S.bike !== 'tt'; if (box.hidden) return; const ready = S.r.reviewed && chk.every(c => c.ok), list = F.coach(S.r, T, ready), first = list.find(c => c.state === 'change'), go = c => words(c.key, c.mm), cap = s => s[0].toUpperCase() + s.slice(1);
   const say = c => ({ ok: `Leave it: ${c.why}.`, none: 'No target set.', wait: `Wait: ${c.why}.`, close: `Maybe ${go(c)}: ${c.why}, but by less than the measuring error. Film again before you move anything.`,
+    hint: `Leave it, unless you slide forward or carry too much weight on your arms. Then try ${go(c)}. ${cap(c.why)}, which is common on aerobars, and this sign is a weak one.`,
     check: `Looks like ${go(c)}: ${c.why}. ${S.r.reviewed ? 'A clip check failed, so fix that first.' : 'Check the points first.'}`,
     change: `${c === first ? `${cap(go(c))}, then film again` : `Later, maybe ${go(c)}`}: ${c.why}.${Math.abs(c.mm) >= 10 ? ' Do it in two steps of 5 mm, a few rides apart.' : ''}` })[c.state];
   $('coachList').replaceChildren(...list.map(c => { const li = el('li', null, c === first ? 'first' : ''), t = el('p', say(c)), h = el('h3', name(c.key)); li.append(h, t); if (c.mm) { const b = btn('Try it on screen', false, () => { setAdj(c.key === 'crank' ? { crank: Math.max(150, S.crank + c.mm) } : { [c.key]: c.mm }); go('adjust'); }); b.removeAttribute('aria-pressed'); li.append(b); } return li; }));
@@ -432,7 +433,7 @@ async function drawGhost() {
 }
 function drawPlan() {
   const o = opts(), T = targets(), chk = F.checks(S.r, S.track, S.size, S.bike === 'tt'), said = S.bike === 'tt' ? F.coach(S.r, T, S.r.reviewed && chk.every(c => c.ok)) : [], short = { knee_extension: 'knee, leg longest', knee_flexion: 'knee, leg shortest', hip_closed: 'tightest hip', hip_open: 'open hip', back_angle: 'back', shoulder_angle: 'shoulder', arm_angle: 'elbow' };
-  $('plan').tBodies[0].replaceChildren(...F.plan(S.r, S.track, T, chk, o).map(p => { if (said.some(c => c.key === p.key)) { p.say = 'See the advice above.'; p.need = null; delete p.first; } const st = F.STEPS[p.key], tr = el('tr'), b = el('button', 'Try it'), go = p.first || st.step; b.setAttribute('aria-label', `Try ${name(p.key)}`);
+  $('plan').tBodies[0].replaceChildren(...F.plan(S.r, S.track, T, chk, o).map(p => { if (said.some(c => c.key === p.key)) { p.say = 'See the advice in Results.'; p.need = null; delete p.first; } const st = F.STEPS[p.key], tr = el('tr'), b = el('button', 'Try it'), go = p.first || st.step; b.setAttribute('aria-label', `Try ${name(p.key)}`);
     b.onclick = () => { setAdj(p.key === 'crank' ? { crank: Math.max(150, Math.min(180, S.crank + go)) } : { [p.key]: go }); $('ghost').scrollIntoView({ block: 'center' }); };
     const t3 = el('td'); t3.append(b); tr.append(el('td', name(p.key)), el('td', `${words(p.key, st.step)}: ` + p.effect.map(e => `${short[e.n]} ${Math.abs(e.d) < .5 ? 'same' : signed(e.d) + '°'}`).join(', ')), el('td', p.say, p.need !== null ? 'inside' : ''), t3); return tr; }));
   const rows = F.crankTable(S.r, S.track, o), cur = rows.find(q => q.crank === S.crank), alt = rows.find(q => q.crank === S.crank - 5) || rows[0];

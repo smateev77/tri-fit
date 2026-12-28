@@ -159,7 +159,7 @@ function results() {
 function gain([a, b], d, R) { const f = p => F.minutes(R.km, R.W, d.mid, R.kg) - F.minutes(R.km, R.W, d.mid * (1 - p / 100), R.kg); return `Seen in studies: ${a ? `${a} to ${b}%` : `up to ${b}%`} less drag. For you that would be ${a ? `${mins(f(a))} to ` : 'at most '}${mins(f(b))} over ${R.km} km.`; }
 function drawRace() {
   const R = race(), d = S.d, t = F.minutes(R.km, R.W, d.mid, R.kg), low = +$('lowR').value, cells = low / (S.mm * (S.dist + F.DEPTH.head) / (S.dist + F.DEPTH.body)); $('lowO').textContent = low / 10 + ' cm';
-  const on = S.pics.filter(f => f.on), share = low ? F.mean(on.map((f, i) => F.lower(f.mask, S.reads[i].line, cells) / S.reads[i].area)) : 1, d2 = F.drag(S.m.area * share, known()).mid, t2 = F.minutes(R.km, R.W, d2, R.kg), h = x => `${Math.floor(x / 60)} h ${String(Math.round(x % 60)).padStart(2, '0')}`;
+  const on = S.pics.filter(f => f.on), share = low ? F.mean(on.map((f, i) => F.lower(f.mask, S.reads[i].line, cells) / S.reads[i].area)) : 1, d2 = F.drag(S.m.area * share, known()).mid, t2 = F.minutes(R.km, R.W, d2, R.kg), h = x => { const n = Math.round(x); return `${Math.floor(n / 60)} h ${String(n % 60).padStart(2, '0')}`; };
   $('raceSay').textContent = `${R.W} W moves you at about ${(F.speed(R.W, d.mid, R.kg) * 3.6).toFixed(1)} km/h, ${h(t)} for ${R.km} km. ` + (low ? `With the head ${low / 10} cm lower the outline shrinks by ${((1 - share) * 100).toFixed(1)}%, worth about ${mins(t - t2)} if drag follows the outline.` : '1% less drag is worth about ' + mins(t - F.minutes(R.km, R.W, d.mid * .99, R.kg)) + '.');
   store.set('frontPrefs', { ...store.get('frontPrefs', {}), watts: $('watts').value, gear: $('gear').value, km: $('km').value });
 }

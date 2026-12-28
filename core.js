@@ -237,8 +237,8 @@ function checks(r, track, size, tt) {
 /* One change at a time, only for saddle height, and only when the error band leaves no doubt. */
 function advice(r, target, chk) {
   const k = r.metrics.knee_extension, v = verdict(k.value, k.band, target?.lo, target?.hi);
-  if (chk.some(c => !c.ok)) return { act: false, head: 'Fix the video before you touch the bike', text: 'At least one check above failed, so these angles are not a safe basis for a change. Film again or correct the points first.' };
-  if (v === 'outside' && !r.reviewed) return { act: false, head: 'Check the joints before you move the saddle', text: 'The knee angle looks outside your target. Look at the four pictures above for a point that is clearly wrong, then press “No point is clearly wrong”.' };
+  if (chk.some(c => !c.ok)) return { act: false, head: 'Fix the video before you touch the bike', text: 'At least one check of the clip failed, so these angles are not a safe basis for a change. Film again or correct the points first.' };
+  if (v === 'outside' && !r.reviewed) return { act: false, head: 'Check the joints before you move the saddle', text: 'The knee angle looks outside your target. Go to Check points and look through the four pictures for a point that is clearly wrong.' };
   if (v === 'outside') { const up = k.value > target.hi;
     return { act: true, head: `${up ? 'Raise' : 'Lower'} the saddle 3 to 5 mm, then film again`, text: `Your knee is ${up ? 'more bent' : 'straighter'} than your target when the leg is longest, by more than the measuring error. Change nothing else, ride it easy, and repeat the clip from the same camera spot.` }; }
   if (v === 'borderline') return { act: false, head: 'Too close to call, so leave the saddle alone', text: 'The knee angle is just past your target, but by less than the measuring error. Repeat the clip on another day; if it lands on the same side again, try 3 mm.' };
@@ -252,15 +252,16 @@ function kneeAhead(r) { return median(r.long.slice(0, -1).map((a, k) => { if (r.
   return deg(Math.atan2((r.kp.Knee[b][0] - r.kp.Ankle[b][0]) * r.face, r.kp.Ankle[b][1] - r.kp.Knee[b][1])) - r.roll; })); }
 /* Aerobar position in the order it should be set: saddle height, saddle fore-aft, pad height, pad reach, crank. A later step waits
    while an earlier one is clearly off, because the saddle changes every angle above it. state: ok, close (just past the range but
-   inside the measuring error), change, wait, none. mm: + = up / forward / longer. */
-const AHEAD = { ok: 44.5, band: 4 };          // where a commercial service starts to say "saddle back", found on 10 clips of one rider: a loose guide
+   inside the measuring error), hint (weak evidence, saddle fore-aft only), change, wait, none. mm: + = up / forward / longer. */
+const AHEAD = { ok: 44.5 };                    // where a commercial service starts to say "saddle back", on 14 clips of one rider. It said so on 3 of the 5 clips past this, and not on the one
+                                                // furthest past, so this is only ever a hint: it never says "change" and never holds up the pads. Riding far forward is normal on aerobars
 function coach(r, T, ready) {
   const out = [], M = r.metrics, st = n => { const t = T[n]; if (!t) return ['none', 0]; const v = verdict(M[n].value, M[n].band, t.lo, t.hi); return [v === 'outside' ? 'change' : v === 'borderline' ? 'close' : 'ok', M[n].value > t.hi ? 1 : M[n].value < t.lo ? -1 : 0]; };
   const far = n => { const t = T[n], v = M[n].value; return Math.max(v - t.hi, t.lo - v) > 10 ? 10 : 5; }, add = (key, state, mm, why) => out.push({ key, state: state === 'change' && !ready ? 'check' : state, mm, why });
   const [hs, hd] = st('knee_extension'); add('saddleY', hs, hd * (hd ? far('knee_extension') : 0), hd > 0 ? 'your knee stays too bent when the leg is longest' : hd < 0 ? 'your leg gets too straight' : 'the knee angle with the leg longest is in range');
   const a = kneeAhead(r), over = a - AHEAD.ok, off = hs === 'change'; if (off) add('saddleX', 'wait', 0, 'saddle height changes this, so set that first');
-  else add('saddleX', over > AHEAD.band ? 'change' : over > 0 ? 'close' : 'ok', over > 0 ? (over > AHEAD.band ? -10 : -5) : 0, over > 0 ? 'your knee goes far ahead of your ankle' : 'the knee stays well placed over the ankle');
-  const wait = off || (out[1].state === 'change' || out[1].state === 'check'), w = 'set the saddle first, it moves your whole upper body';
+  else add('saddleX', over > 0 ? 'hint' : 'ok', over > 0 ? -5 : 0, over > 0 ? 'your knee goes far ahead of your ankle' : 'the knee stays well placed over the ankle');
+  const wait = off, w = 'set the saddle first, it moves your whole upper body';
   const [bs, bd] = st('back_angle'), [ss, sd2] = st('shoulder_angle'), [cs, cd] = st('hip_closed');
   if (wait) { add('padY', 'wait', 0, w); add('padX', 'wait', 0, w); } else {
     add('padY', bs, -bd * (bd ? far('back_angle') : 0), bd > 0 ? 'your back is more upright than the range' : bd < 0 ? 'your back is flatter than the range' : 'the back angle is in range');
@@ -340,8 +341,9 @@ function plan(r, track, targets, chk, o) {
     const m = simulate(r, track, key === 'crank' ? crankAdj(r, track, o, o.crank + st.step) : { [key]: st.step }, o).metrics, row = { key, effect: st.watch.map(n => ({ n, d: m[n].change })), need: null, say: '' };
     const n = aim[key], t = n && targets[n], v = n && r.metrics[n], vd = t ? verdict(v.value, v.band, t.lo, t.hi) : 'none';
     if (key === 'saddleTilt') row.say = 'A video can\'t judge this. Start level or slightly nose down; tilt only for pressure or sliding, then recheck saddle height.';
-    else if (key === 'padTilt') row.say = 'Set by comfort at the wrists and neck. No agreed angle.';
-    else if (vd === 'none') row.say = key === 'crank' ? 'Worth a look if your hips feel pinched at the top. See the table below.' : `Leave it, or set a target for "${METRICS[n].label.toLowerCase()}" above.`;
+    else if (key === 'padTilt') { const A = r.metrics.arm_angle, T = targets.arm_angle, out = T && verdict(A.value, A.band, T.lo, T.hi) === 'outside';
+      row.say = 'Set by comfort at the wrists and neck. No agreed angle.' + (!out ? '' : A.value < T.lo ? ' Your elbow is bent more than the range. Higher hands are often faster, so lower them only if your arms feel cramped.' : ' Your elbow is straighter than the range. Raising the hands a little bends it.'); }
+    else if (vd === 'none') row.say = key === 'crank' ? 'Worth a look if your hips feel pinched at the top. See the crank lengths compared.' : `Leave it, or set a target for "${METRICS[n].label.toLowerCase()}" in Results, Change the targets.`;
     else if (vd !== 'outside') row.say = vd === 'borderline' ? 'Too close to call. Leave it.' : 'Leave it. The angle is in your target.';
     else if (!ready) row.say = 'Looks outside your target. Confirm the points and pass the clip checks first.';
     else { const low = v.value < t.lo, x = solve(r, track, o, key, n, low ? t.lo : t.hi, key === 'crank' ? 20 : 60);

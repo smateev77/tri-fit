@@ -149,9 +149,13 @@ Blind test against MyVelofit on 2 clips of one rider, 14 angles, joints marked b
 the rider had lifted the hands (3.1° each with them). That is a tie, and the marks are one person's judgement, not the truth. Correcting the knee from one hand-marked picture and checking it on another picture of the same clip
 cut the average knee error from 2.8° to 1.9° (4 pictures). The full nine-tap check has not been tested on real marks yet.
 Advice on aerobars: five steps in a fixed order (saddle height, fore-aft, pad height, pad reach, crank). The ranges come from 45
-results of a commercial service for one rider. On 14 clips measured by both, 56 of 70 answers were the same, 12 differed, 2 were
-"wait", none pointed the opposite way. Saddle height agreed least (8 of 14). The ranges were set on some of the same clips, so
+results of a commercial service for one rider. On 14 clips measured by both, 58 of 70 answers were the same, 12 differed,
+none pointed the opposite way. Saddle fore-aft is only a hint: past the limit
+the service moved the saddle back on 3 of 5 clips, and not on the one furthest past it. Saddle height agreed least (8 of 14). The ranges were set on some of the same clips, so
 this is not an independent test, and they may not suit other bodies. (Repeated with the current joint finder.) Clips with impossible angles are refused.
+Following the advice (28 Dec 2026): 100 simulated riders, one change per film, all ended with no "change" left, after 9 changes on
+average and 18 at most, and no adjustment ever reversed direction. It stops once an angle is within the measuring error of its range, not in the middle of it.
+It does not look for the fastest position inside a range.
 Position changes: the one known change was found (5.4 to 7.5 s), with no false alarm on 4 steady clips, all of one rider.
 
 Seat angle, with the crank axle marked and the picture levelled: within 0.8° of a separate desktop analysis on 4 clips.
