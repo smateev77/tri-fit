@@ -18,6 +18,7 @@ and `mac/Tri Fit.command` starts the page with it at http://127.0.0.1:8765/. Wit
 
 1. `app.js` steps through the clip 30 times a second and stores each picture with its real time stamp.
 2. RTMPose-m (28 MB) finds the joints in WebAssembly. It homes in on the rider by itself, or from a box drawn by hand.
+   After that the page has three steps: check the points, results, try a change.
 3. The rider checks four pictures of one stroke and drags any wrong point. A correction applies near that crank position
    and fades towards the next picture, so a hip that is only wrong at the top is only corrected there.
    "Check the knee in nine taps" goes further for the angle that sets saddle height: hip, knee and ankle in three pictures

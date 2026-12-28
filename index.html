@@ -7,6 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Tri Fit</title>
 <meta name="description" content="Free bike-position check from one side-on video. Everything runs in your browser; the video never leaves your device.">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#ffffff"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#10171d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -14,32 +15,39 @@
 <body>
 <header>
   <a href="./" class="brand"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M8 9 18 12 15 21 23 25" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="9" r="3"/><circle cx="18" cy="12" r="3"/><circle cx="15" cy="21" r="3"/><circle cx="23" cy="25" r="3"/></svg>Tri Fit</a>
-  <span>Your video stays on this device</span>
+  <nav class="views" aria-label="View"><a href="./" aria-current="page">Side view</a><a href="front.html">Front view</a></nav>
 </header>
 <main>
 <section id="start">
   <div class="lead">
     <h1>Check your aero position from one side-on video</h1>
-    <p>Film 15 seconds on the trainer. The page finds your joints, you correct any it gets wrong, and you see your angles. Then try a saddle, elbow-pad or crank change on screen before you touch the bike.</p>
+    <p>Film 15 seconds on the trainer. Tri Fit finds your joints, measures your angles and lets you try a saddle, elbow-pad or crank change on screen before you touch the bike.</p>
     <div class="row"><label class="btn main" for="file">Choose a video</label><input type="file" id="file" accept="video/*,.mov,.mp4,.m4v,.webm"><button id="recBtn">Record a video</button><input type="file" id="shoot" accept="video/*" capture="environment" hidden><button id="example">See an example</button></div>
-    <p><button id="stickBtn" class="link">Want more accuracy? Put stickers on your joints first</button></p>
-    <p><a href="front.html">Front view: frontal area, drag and helmet position</a></p>
-    <p><button id="openPro" class="link">Open a saved profile</button> <button id="newPro" class="link">Create a profile</button><input type="file" id="proFile" accept=".json,application/json" hidden></p>
+    <p class="pro"><button id="openPro" class="link">Open a saved profile</button><button id="newPro" class="link">Create a profile</button><input type="file" id="proFile" accept=".json,application/json" hidden></p>
     <p class="small" id="proSay" aria-live="polite"></p>
     <p class="small" id="fileErr" role="alert"></p>
-    <p class="small">Free, no account. The first video needs about 32 MB of downloads, then it works offline.</p>
+    <p class="small">Your video stays on this device. Free, no account. The first use downloads about 32 MB, then it works offline.</p>
   </div>
   <canvas id="hero" width="1280" height="980" role="img" aria-label="Drawing of a rider seen from the side, with the measured joints marked"></canvas>
 </section>
+<section id="history" hidden><div id="who" hidden><h2 id="whoName"></h2><dl id="facts"></dl><p id="next"></p><p><button id="editPro">Edit profile</button></p></div>
+  <form id="proForm" hidden><h2>Your profile</h2>
+    <label>Name<input id="proName" maxlength="60" required></label>
+    <div id="proRows"></div><p><button type="button" id="addRow">Add a line</button></p>
+    <label>What to do next<textarea id="proNext" rows="3" maxlength="600"></textarea></label>
+    <div class="row"><button class="main">Save profile</button><button type="button" id="proCancel">Cancel</button></div></form>
+  <h2>Saved on this device</h2><ul id="hist"></ul><p class="row"><button id="allHist" hidden></button><button id="savePro">Save profile to a file</button></p><p class="small">Angles and notes only, never the video. Clearing your browser data deletes them.</p></section>
+<section id="mineBox" hidden><h2>Your earlier fits</h2><p>From your own videos. Pick one under "Compare with" after you analyse a new clip. This list is only on this computer.</p>
+  <table id="mine"><thead><tr><th>Date</th><th>Knee, longest</th><th>Tightest hip</th><th>Back</th><th>Shoulder</th><th>Advice then</th></tr></thead><tbody></tbody></table></section>
 <section id="film">
-  <h2>Film it well and the numbers hold up</h2>
-  <dl>
+  <h2>How to film it</h2>
+  <div class="tips"><svg class="setup" viewBox="0 0 420 150" role="img" aria-label="Seen from above: the phone stands 3 metres or more to the side of the bike, square to it, level with the hips"><path class="cone" d="M210 116 116 14h188z"/><path class="ln" d="M210 104V52"/><rect class="wh" x="120" y="30" width="62" height="8" rx="4"/><rect class="wh" x="238" y="30" width="62" height="8" rx="4"/><path class="fr" d="M170 34h84"/><ellipse class="rd" cx="222" cy="34" rx="30" ry="13"/><circle class="hd" cx="256" cy="34" r="9"/><path class="sq" d="M210 60h10V50"/><rect class="ph" x="186" y="112" width="48" height="10" rx="3"/><text x="222" y="92">3 m or more</text><text x="244" y="122">phone at hip height</text></svg><dl>
     <div><dt>Square to the bike</dt><dd>Camera level at hip height, pointing straight at the side of the bike, 3 m away or more.</dd></div>
     <div><dt>Main lens, 60 pictures a second</dt><dd>Never the 0.5× wide lens. On an action camera choose Linear.</dd></div>
     <div><dt>Whole bike in the picture</dt><dd>Phone sideways, on something that doesn't move. Nobody else in view.</dd></div>
-    <div><dt>Stickers help most (optional)</dt><dd>Three small bright stickers on hip, knee and ankle, and the page follows them in every picture. <button id="stickBtn2" class="link">How to find the spots</button></dd></div>
     <div><dt>Ride as you race</dt><dd>Warm up, settle in your normal position, hold 80 to 95 rpm. Fitted clothing, good light.</dd></div>
-  </dl>
+  </dl></div>
+  <p class="note"><b>Want more accuracy?</b> Put three small bright stickers on your hip, knee and ankle, and the page follows them in every picture. <button id="stickBtn" class="link">How to find the spots</button></p>
 </section>
 
 <section id="stick" hidden>
@@ -95,13 +103,13 @@
     <div><div id="vwrap"><video id="video" muted playsinline controls preload="auto"></video><canvas id="pick"></canvas></div>
       <p class="small"><button id="boxBtn" class="link">Someone else in view? Draw a box around the rider</button> <a id="keepClip" hidden>Save this recording</a></p></div>
     <form id="opts">
-      <label>Start at (seconds)<input id="from" type="number" min="0" step="0.5" value="0" inputmode="decimal"></label>
+      <div class="pair"><label>Start at (seconds)<input id="from" type="number" min="0" step="0.5" value="0" inputmode="decimal"></label>
+      <label>Length<select id="len"><option value="8">8 seconds</option><option value="12" selected>12 seconds</option><option value="16">16 seconds</option></select></label></div>
       <button type="button" id="useNow">Start at the picture shown</button>
-      <label>Length<select id="len"><option value="8">8 seconds</option><option value="12" selected>12 seconds</option><option value="16">16 seconds</option></select></label>
       <label>Bike<select id="bike"><option value="tt">Triathlon or time trial, on aerobars</option><option value="road">Road, racing</option><option value="comfort">Road, relaxed</option><option value="other">Gravel, mountain or other</option></select></label>
-      <label>Effort in the clip<select id="effort"><option value="hard">Hard, race effort</option><option value="easy">Easy</option></select></label>
-      <label>Crank length now<select id="crank"></select></label>
-      <label>What changed since last time?<input id="note" maxlength="80" placeholder="Saddle up 5 mm"></label>
+      <div class="pair"><label>Effort in the clip<select id="effort"><option value="hard">Hard, race effort</option><option value="easy">Easy</option></select></label>
+      <label>Crank length now<select id="crank"></select></label></div>
+      <label>What changed since last time? (optional)<input id="note" maxlength="80" placeholder="Saddle up 5 mm"></label>
       <label class="tick"><input type="checkbox" id="stickOn"> I have stickers on my joints</label>
       <button class="main" id="go">Find my joints</button>
     </form>
@@ -116,10 +124,11 @@
   <p><button id="cancel">Stop</button></p>
 </section>
 
+<nav id="steps" aria-label="Steps" hidden><button type="button" data-step="review"><b>1</b>Check points</button><button type="button" data-step="result"><b>2</b>Results</button><button type="button" data-step="adjust"><b>3</b>Try a change</button></nav>
 <section id="review" hidden>
   <h2>Are the points on your joints?</h2>
   <div id="hold" hidden><p id="holdSay" role="status"></p><div class="row"><button id="whole"></button><button id="part">Choose another part of the clip</button></div></div>
-  <p id="revHint">You don't need to know anatomy. The joint finder places the points; you only look for one that is clearly wrong, such as a hip point on the waist or a point on the other leg. If all four pictures look sensible, press “No point is clearly wrong”. The knee check is an optional second opinion.</p>
+  <p id="revHint">Look through four pictures. You only need to spot a point that is clearly wrong, such as a hip point on the waist or a point on the other leg.</p>
   <div class="desk">
     <div class="stage"><canvas id="mark" tabindex="0" aria-label="Rider with joint points. Choose a joint, then use the arrow keys to move it."></canvas><canvas id="loupe" width="180" height="180" hidden></canvas></div>
     <div id="guide" hidden>
@@ -130,51 +139,45 @@
       <label class="small tick" id="stuckL"><input type="checkbox" id="stuck"> I had stickers on these bony points</label>
     </div>
     <div id="tools">
-      <div class="row"><button id="gStart">Check the knee in nine taps</button></div>
-      <p class="small" id="gDone" aria-live="polite"></p>
-      <h3>Crank position</h3><div id="tabs" class="seg" role="group" aria-label="Crank position"></div>
-      <h3>Joint</h3><div id="joints" class="seg" role="group" aria-label="Joint"></div>
-      <div class="row"><button id="ok" class="main">No point is clearly wrong</button><button id="undo">Undo</button></div>
-      <div class="row"><button id="own" hidden>Start from my corrections</button></div>
-      <div class="row"><button id="same">Shift this joint the same in all four</button><button id="clear">Clear corrections</button></div>
-      <div class="row"><button id="other">Show another stroke</button><button id="level" aria-pressed="false">Level the picture</button><button id="bb" aria-pressed="false">Mark crank and pedal axle</button><button id="swap">Use the other leg</button></div>
+      <h3 id="picN"></h3><div id="tabs" class="seg four" role="group" aria-label="Crank position"></div>
+      <div class="row"><button id="ok" class="main"></button><button id="undo">Undo</button></div>
       <p class="small" id="revState" aria-live="polite"></p>
-      <h3>More accuracy</h3>
-      <div class="row"><button id="findStick">I have stickers on: find them</button><button id="slow" hidden>Slow accuracy check, about 3 minutes</button></div>
-      <div id="srcBox" hidden><p class="small">Use the points from</p><div id="srcPick" class="seg" role="group" aria-label="Where the points come from"></div>
-        <table id="srcT"><thead><tr></tr></thead><tbody></tbody></table><p class="small" id="srcSay" aria-live="polite"></p></div>
+      <h3>A point is wrong?</h3><p class="small">Drag it on the picture. For small steps, choose the joint and use the arrow keys.</p>
+      <div id="joints" class="seg" role="group" aria-label="Joint"></div>
+      <div class="row"><button id="own" hidden>Start from my corrections</button><button id="same">Shift this joint the same in all four</button><button id="clear">Clear corrections</button></div>
+      <details id="acc"><summary>Get more accuracy</summary>
+        <div class="row"><button id="gStart">Check the knee in nine taps</button><button id="findStick">I have stickers on: find them</button><button id="slow" hidden>Slow accuracy check, about 3 minutes</button></div>
+        <p class="small" id="gDone" aria-live="polite"></p>
+        <div id="srcBox" hidden><p class="small">Use the points from</p><div id="srcPick" class="seg" role="group" aria-label="Where the points come from"></div>
+          <table id="srcT"><thead><tr></tr></thead><tbody></tbody></table><p class="small" id="srcSay" aria-live="polite"></p></div></details>
+      <details id="more"><summary>More tools</summary>
+        <div class="row"><button id="other">Show another stroke</button><button id="swap">Use the other leg</button><button id="level" aria-pressed="false">Level the picture</button><button id="bb" aria-pressed="false">Mark crank and pedal axle</button></div>
+        <p class="small">Marking the crank axle adds your seat angle to the results.</p></details>
     </div>
   </div>
 </section>
 
 <section id="result" hidden>
   <div id="advice"></div>
+  <div class="row act"><button id="save" class="main">Save this session</button><button id="toAdj">Try a change</button><button id="again">New video</button></div>
+  <p class="small" id="saved" aria-live="polite"></p>
   <div id="coach" hidden><h2>What to move, in this order</h2><ol id="coachList"></ol></div>
-  <div class="two">
-    <div>
-      <h2>Your angles</h2>
-      <div class="cmp"><label for="against">Compare with</label><select id="against"></select></div>
-      <table id="table"><thead><tr><th>Angle</th><th>Yours</th><th>Target</th><th>Reading</th></tr></thead><tbody></tbody></table>
-      <p class="small">± is how far the true angle could be from the number: measuring error plus stroke-to-stroke variation. Targets are yours to edit. <span id="src"></span></p>
-      <h3>Foot and seat</h3>
-      <table id="extra"><tbody></tbody></table>
-      <p class="small" id="extraSay"></p>
-    </div>
-    <div>
-      <h2>Can you trust this clip?</h2>
-      <ul id="checks"></ul>
-      <h3>Knee bend through the stroke</h3>
-      <canvas id="trace" role="img" aria-label="Knee bend against crank position for every stroke"></canvas>
-      <div class="row"><button id="save" class="main">Save this session</button><button id="pic">Download pictures</button><button id="json">Download data</button><button id="print">Print</button><button id="again">New video</button></div>
-      <p class="small" id="saved" aria-live="polite"></p>
-    </div>
+  <div class="heads"><h2>Your angles</h2><div class="cmp"><label for="against">Compare with</label><select id="against"></select></div></div>
+  <table id="table"><thead><tr><th>Angle</th><th>Yours</th><th><span class="key"><i class="band"></i>Target <i class="you"></i>You, with ±</span></th><th>Reading</th></tr></thead><tbody></tbody></table>
+  <p class="small">± is how far the true angle could be from the number: measuring error plus stroke-to-stroke variation.</p>
+  <div class="folds">
+  <details id="chkBox"><summary id="chkSum"></summary><ul id="checks"></ul></details>
+  <details><summary>Foot and seat</summary><table id="extra"><tbody></tbody></table><p class="small" id="extraSay"></p></details>
+  <details id="traceBox"><summary>Knee bend through the stroke</summary><canvas id="trace" role="img" aria-label="Knee bend against crank position for every stroke"></canvas></details>
+  <details><summary>Change the targets</summary><table id="targets"><thead><tr><th>Angle</th><th>Target, degrees</th></tr></thead><tbody></tbody></table><p class="small" id="src"></p></details>
+  <details><summary>Download or print</summary><div class="row"><button id="pic">Download pictures</button><button id="json">Download data</button><button id="print">Print</button></div></details>
   </div>
 </section>
 <section id="adjust" hidden>
   <h2>Try a change on screen first</h2>
   <p id="adjHow"></p>
   <div class="desk">
-    <div><div class="stage"><canvas id="ghost" role="img" aria-label="Your position now in yellow and after the change in blue"></canvas></div>
+    <div class="stay"><div class="stage"><canvas id="ghost" role="img" aria-label="Your position now in yellow and after the change in blue"></canvas></div>
       <div class="seg" id="gtabs" role="group" aria-label="Crank position"></div>
       <p class="key"><i class="now"></i>Now <i class="new"></i>After the change</p></div>
     <div>
@@ -186,25 +189,17 @@
       <p class="small">Save the session to keep this as your prediction. Next time you film, Compare shows what was expected.</p>
     </div>
   </div>
-  <h3>Each adjustment, for your body</h3>
+  <details><summary>What one step of each adjustment does</summary>
   <table id="plan" class="stack"><thead><tr><th>Adjustment</th><th>One step does this</th><th>From this clip</th><th></th></tr></thead><tbody></tbody></table>
-  <h3>Crank length</h3>
+  </details>
+  <details><summary>Crank lengths compared</summary>
   <p id="crankSay"></p>
   <table id="cranks"><thead><tr><th>Crank</th><th>Saddle, pads</th><th>Tightest hip</th><th>Knee at top</th><th>Push</th></tr></thead><tbody></tbody></table>
-  <p class="small">Saddle, pads: raise or lower both by this to keep your leg extension and back angle. Push: extra push for the same power at the same cadence; most riders spin a little faster instead. In sprint tests, crank length changed peak power by less than 4% across a very wide range, so choose for hip room and comfort, not power.</p>
+  <p class="small">Saddle, pads: raise or lower both by this to keep your leg extension and back angle. Push: extra push for the same power at the same cadence; most riders spin a little faster instead. In sprint tests, crank length changed peak power by less than 4% across a very wide range, so choose for hip room and comfort, not power.</p></details>
   <details><summary>How the screen test works, and its limits</summary>
     <p>It keeps your limb lengths, feet and elbow pads fixed and works out where the joints must go. Real riders also slide on the saddle and change how they point their toes. Checked against five real changes made by one rider: moving the elbow pads about 48 mm changed the shoulder within 4° of the prediction, and the hip moved the predicted way in four of five, but by less than predicted. A 10 mm change was often lost in the normal difference between two clips, and knee and elbow angles sometimes moved much more than predicted. Use it to pick a direction, change one thing, film again.</p>
     <p>Millimetres come from your crank length, to about 6%. Marking the pedal axle helps only if you can really see it behind the shoe. The wheelbase is the most exact: press "Level the picture", put the line ends on both wheel hubs, and enter the wheelbase: <label>Wheelbase (mm) <input id="wb" type="number" min="800" max="1300" inputmode="numeric"></label> Do this only if both hubs are at the same height.</p></details>
 </section>
-<section id="history" hidden><div id="who" hidden><h2 id="whoName"></h2><dl id="facts"></dl><p id="next"></p><p><button id="editPro">Edit profile</button></p></div>
-  <form id="proForm" hidden><h2>Your profile</h2>
-    <label>Name<input id="proName" maxlength="60" required></label>
-    <div id="proRows"></div><p><button type="button" id="addRow">Add a line</button></p>
-    <label>What to do next<textarea id="proNext" rows="3" maxlength="600"></textarea></label>
-    <div class="row"><button class="main">Save profile</button><button type="button" id="proCancel">Cancel</button></div></form>
-  <h2>Saved on this device</h2><ul id="hist"></ul><p><button id="savePro">Save profile to a file</button></p><p class="small">Angles and notes only, never the video. Clearing your browser data deletes them.</p></section>
-<section id="mineBox" hidden><h2>Your earlier fits</h2><p>From your own videos. Pick one under "Compare with" after you analyse a new clip. This list is only on this computer.</p>
-  <table id="mine"><thead><tr><th>Date</th><th>Knee, longest</th><th>Tightest hip</th><th>Back</th><th>Shoulder</th><th>Advice then</th></tr></thead><tbody></tbody></table></section>
 </main>
 <footer>
   <p><b>A guide, not a diagnosis.</b> Pain, numbness or an injury needs a physiotherapist or a fitter who can see you in person. A side-on video cannot show knee tracking, for which there is a <a href="front.html">front view</a>, nor leg-length differences or cleat angle.</p>

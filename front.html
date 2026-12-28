@@ -7,6 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Tri Fit: front view</title>
 <meta name="description" content="Estimate your frontal area and drag from a front-on video. Everything runs in your browser.">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#ffffff"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#10171d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -14,7 +15,7 @@
 <body class="front">
 <header>
   <a href="./" class="brand"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M8 9 18 12 15 21 23 25" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="9" r="3"/><circle cx="18" cy="12" r="3"/><circle cx="15" cy="21" r="3"/><circle cx="23" cy="25" r="3"/></svg>Tri Fit</a>
-  <a href="./">Side view: joint angles</a>
+  <nav class="views" aria-label="View"><a href="./">Side view</a><a href="front.html" aria-current="page">Front view</a></nav>
 </header>
 <main>
 <section id="start">
@@ -27,15 +28,16 @@
   </div>
   <svg id="heroF" viewBox="0 0 520 430" role="img" aria-label="Rider on aerobars seen from the front, with helmet height, hand height and elbow width marked"><path class="b" d="M250 262h20v150a10 10 0 0 1-20 0zM128 268q132-14 264 0v9q-132-12-264 0z"/><path class="l" d="M206 210c-14 44-18 92-10 132l4 40h28l4-44 6-120zM314 210c14 44 18 74 10 112l-4 34h-28l-4-40-6-100z"/><path class="r" d="M260 92c48 0 84 12 100 44 14 30 8 66-8 98-6 12-24 14-34 4l-24-26h-68l-24 26c-10 10-28 8-34-4-16-32-22-68-8-98 16-32 52-44 100-44z"/><path class="h" d="M260 44c32 0 46 24 46 52 0 30-18 52-46 52s-46-22-46-52c0-28 14-52 46-52z"/><path class="v" d="M222 98q38-14 76 0c0 16-8 26-16 28-14-6-30-6-44 0-8-2-16-12-16-28z"/><path class="a" d="M166 246c-10-14 0-28 14-32l62-28c10-4 18 8 12 16l-54 48c-12 10-26 8-34-4zM354 246c10-14 0-28-14-32l-62-28c-10-4-18 8-12 16l54 48c12 10 26 8 34-4z"/><path class="m" d="M318 44h100M352 108h66M410 48v56M182 246v62M338 246v62M186 300h148"/><text x="428" y="82">head</text><text x="350" y="306">elbows</text><path class="m" d="M150 190H92M150 246H92M100 194v48"/><text x="84" y="224" text-anchor="end">hands</text></svg>
 </section>
+<section id="history" hidden><h2>Front views saved on this device</h2><ul id="hist"></ul></section>
 <section id="film">
-  <h2>Film it so two sessions can be compared</h2>
-  <dl>
+  <h2>How to film it</h2>
+  <div class="tips"><svg class="setup" viewBox="0 0 420 120" role="img" aria-label="Seen from above: the phone stands 5 metres or more straight ahead of the front wheel, at elbow height"><path class="cone" d="M70 60 400 14v92z"/><path class="ln" d="M82 60h166"/><rect class="wh" x="252" y="56" width="50" height="8" rx="4"/><rect class="wh" x="348" y="56" width="50" height="8" rx="4"/><path class="fr" d="M290 60h70"/><ellipse class="rd" cx="334" cy="60" rx="26" ry="15"/><circle class="hd" cx="304" cy="60" r="9"/><rect class="ph" x="60" y="38" width="10" height="44" rx="3"/><text x="116" y="50">5 m or more</text><text x="20" y="102">phone at elbow height</text></svg><dl>
     <div><dt>Far away, zoomed in</dt><dd>Phone 5 m or more from the front wheel, 2× or 3× lens, straight ahead of the bike. Up close, your hands look too big.</dd></div>
     <div><dt>Level at elbow height</dt><dd>Phone upright on something that doesn’t move. Bike vertical, front wheel straight, both wheels level.</dd></div>
     <div><dt>Plain background</dt><dd>Clothing that stands out from the wall behind you. Nobody else in view.</dd></div>
     <div><dt>Measure one distance</dt><dd>Tape from the phone to the front wheel’s axle. An error of 10 cm at 5 m hardly matters.</dd></div>
-  </dl>
-  <p class="small">Film your normal position first. Then change one thing, film again from the same spot, and compare. That comparison is the most reliable result here.</p>
+  </dl></div>
+  <p class="note">Film your normal position first. Then change one thing, film again from the same spot, and compare. That comparison is the most reliable result here.</p>
 </section>
 <section id="setup" hidden>
   <h2>Mark the front tyre</h2>
@@ -55,6 +57,7 @@
   </div>
 </section>
 <section id="busy" hidden aria-live="polite"><h2 id="busyT">Loading</h2><div class="bar"><i id="barI"></i></div><p id="busyP"></p><p><button id="cancel">Stop</button></p></section>
+<nav id="steps" aria-label="Steps" hidden><button type="button" data-step="review"><b>1</b>Check outline</button><button type="button" data-step="result"><b>2</b>Results</button><button type="button" data-step="next"><b>3</b>What to test</button></nav>
 <section id="review" hidden>
   <h2>Does the colour cover you and only you?</h2>
   <p>Helmet, body, arms, legs and shoes should be coloured. The bike should not. Fix what matters; a few stray millimetres change nothing.</p>
@@ -67,11 +70,14 @@
       <label class="tick" id="brush" hidden><input type="checkbox" id="all"> The same place in every picture</label>
       <div class="row"><button id="undo">Undo</button><button id="drop">Leave this picture out</button></div>
       <p class="small" id="revSay" aria-live="polite"></p>
+      <div class="row"><button id="ok" class="main">Outline looks right, see results</button></div>
     </div>
   </div>
 </section>
 <section id="result" hidden>
   <div id="advice"><h2 id="head1"></h2><p id="head2"></p></div>
+  <div class="row act"><button id="save" class="main">Save this session</button><button id="toNext">See what to test</button><button id="again">New video</button></div>
+  <p class="small" id="saved" aria-live="polite"></p>
   <div class="two">
     <div>
       <h2>Your front view</h2>
@@ -93,11 +99,9 @@
       <p class="small">Flat road, no wind, dry air at sea level. Real courses are slower. Use the differences, not the finishing time.</p>
     </div>
   </div>
-  <div class="row"><button id="save" class="main">Save this session</button><button id="pic">Download picture</button><button id="json">Download data</button><button id="again">New video</button></div>
-  <p class="small" id="saved" aria-live="polite"></p>
+  <details><summary>Download</summary><div class="row"><button id="pic">Download picture</button><button id="json">Download data</button></div></details>
 </section>
 <section id="next" hidden><h2>What to test, in this order</h2><p>Change one thing, film again from the same spot, compare. Percentages are what the studies saw in their riders. Yours can be smaller, or the other way.</p><ol id="tips"></ol></section>
-<section id="history" hidden><h2>Front views saved on this device</h2><ul id="hist"></ul></section>
 </main>
 <footer>
   <p><b>An estimate, not a wind tunnel.</b> The outline gives your area. How cleanly the air closes behind you can’t be seen in a picture, and between riders it matters about as much as area. A position that hurts, blocks your view or costs power is not faster.</p>

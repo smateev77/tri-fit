@@ -82,6 +82,7 @@ def slow(r):
     if r.request.method == 'GET': return r.fulfill(json={'ready': True})
     i = SEEN.pop(0); r.fulfill(json={'P': [[p[0] - (15 if k in (13, 14) else 0), p[1]] for k, p in enumerate(TRUE[i])], 'C': []})
 SEEN, TRUE = [], []
+def step(pg, n): pg.click(f'#steps button:nth-child({n})'); pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.wait_for_timeout(120)
 def extra(pg, res):
     pg.click('#stickBtn'); res.append(['sticker guide: three main spots with a drawing each, three more on request', pg.locator('#stick > .spots > li svg').count() == 3 and pg.locator('#stick details li svg').count() == 3 and not pg.is_visible('#start'), ''])
     pg.set_viewport_size({'width': 390, 'height': 850}); pg.wait_for_timeout(80); res.append(['sticker guide fits a phone', pg.evaluate('document.documentElement.scrollWidth<=innerWidth'), '']); pg.set_viewport_size({'width': 1200, 'height': 850})
@@ -89,8 +90,8 @@ def extra(pg, res):
     pg.wait_for_selector('#setup:not([hidden])', timeout=20000); d = pg.evaluate("document.querySelector('#video').duration"); res.append(['recording in the page ends in a playable clip, sticker box ticked, camera off', 1.2 < d < 4 and pg.is_checked('#stickOn') and pg.is_visible('#keepClip') and pg.evaluate("document.querySelector('#cam').srcObject===null"), f"{d:.1f} s {pg.get_attribute('#keepClip', 'download')}"])
     # a drawn rider with green discs 8 px in front of the true knee; 'pictures' are real JPEGs
     pg.evaluate("location.reload()"); pg.wait_for_load_state(); pg.click('#example'); pg.wait_for_selector('#table tbody tr')
-    pg.evaluate('''async()=>{const S=__app.S,F=__app.F,c=document.createElement('canvas');c.width=S.size.w;c.height=S.size.h;const x=c.getContext('2d');S.frames=[];for(const f of S.track.P){x.fillStyle='#30383d';x.fillRect(0,0,c.width,c.height);for(const [j,d] of [['Hip',0],['Knee',8],['Ankle',0]]){const p=f[F.KP.indexOf('R'+j)];x.fillStyle='#7cf53b';x.beginPath();x.arc(p[0]+d,p[1],7,0,7);x.fill()}S.frames.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.82)))}S.example=false;document.querySelector('#clear').disabled=false;document.querySelector('#clear').click()}''')
-    v = lambda: pg.evaluate('__app.S.r.metrics.knee_extension.value'); k0, t0 = v(), pg.evaluate("[...document.querySelectorAll('#table input')].map(e=>e.value)"); pg.click('#findStick'); pg.wait_for_timeout(150)
+    step(pg, 1); pg.evaluate('''async()=>{const S=__app.S,F=__app.F,c=document.createElement('canvas');c.width=S.size.w;c.height=S.size.h;const x=c.getContext('2d');S.frames=[];for(const f of S.track.P){x.fillStyle='#30383d';x.fillRect(0,0,c.width,c.height);for(const [j,d] of [['Hip',0],['Knee',8],['Ankle',0]]){const p=f[F.KP.indexOf('R'+j)];x.fillStyle='#7cf53b';x.beginPath();x.arc(p[0]+d,p[1],7,0,7);x.fill()}S.frames.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.82)))}S.example=false;document.querySelector('#clear').disabled=false;document.querySelector('#clear').click()}''')
+    v = lambda: pg.evaluate('__app.S.r.metrics.knee_extension.value'); k0, t0 = v(), pg.evaluate("[...document.querySelectorAll('#targets input')].map(e=>e.value)"); pg.click('#findStick'); pg.wait_for_timeout(150)
     for n in range(6):
         if n < 3:
             pg.mouse.click(*pg.evaluate("(()=>{const S=__app.S,s=S.guide.steps[S.guide.n],V=__app.V,r=document.querySelector('#mark').getBoundingClientRect(),p=S.r.auto[s.j][s.i],k=V.k/V.dpr;return [r.left+(p[0]+(s.j==='Knee'?8:0)+3-V.b.x)*k,r.top+(p[1]+2-V.b.y)*k]})()")); pg.wait_for_timeout(80); pg.click('#gNext')
@@ -98,7 +99,7 @@ def extra(pg, res):
         pg.wait_for_timeout(80)
     pg.wait_for_selector('#srcBox:not([hidden])', timeout=60000); say = pg.inner_text('#srcSay'); want = pg.evaluate("(()=>{const S=__app.S,F=__app.F,k=F.KP.indexOf('RKnee');return F.analyse({...S.track,P:S.tracks.auto.P.map(f=>f.map((p,i)=>i===k?[p[0]+8,p[1]]:p))},{side:'R'}).metrics.knee_extension.value})()")
     res.append(['stickers tapped once are followed and used', abs(v() - want) < .3 and abs(want - k0) > 1.2 and 'hip in 100%' in say, f'{k0:.2f}->{v():.2f}, true {want:.2f}. {say}'])
-    t1 = pg.evaluate("[...document.querySelectorAll('#table input')].map(e=>e.value)"); sh = pg.evaluate("Math.round(__app.S.vals.stickers.hip_closed-__app.S.vals.auto.hip_closed)"); res.append(['aerobar ranges follow the sticker points, the knee range stays', t1[:2] == t0[:2] and int(t1[4]) == int(t0[4]) + sh and 'shifted' in pg.inner_text('#src'), f'{t0[4]}->{t1[4]}'])
+    t1 = pg.evaluate("[...document.querySelectorAll('#targets input')].map(e=>e.value)"); sh = pg.evaluate("Math.round(__app.S.vals.stickers.hip_closed-__app.S.vals.auto.hip_closed)"); res.append(['aerobar ranges follow the sticker points, the knee range stays', t1[:2] == t0[:2] and int(t1[4]) == int(t0[4]) + sh and 'shifted' in pg.inner_text('#src'), f'{t0[4]}->{t1[4]}'])
     SEEN[:] = pg.evaluate("(()=>{const S=__app.S,F=__app.F;return F.sample(F.analyse(S.tracks.auto,{side:'R'}),60)})()"); TRUE[:] = pg.evaluate('__app.S.tracks.auto.P'); pg.click('#slow'); pg.wait_for_selector('#srcPick button:has-text("Slow check")', timeout=60000); say = pg.inner_text('#srcSay')
     res.append(['slow check is compared, not used by itself', pg.evaluate('__app.S.src') == 'stickers' and 'Against your stickers' in say and pg.locator('#srcT th').count() == 4 and not SEEN, say]); pg.click('#srcPick button:has-text("Slow check")'); res.append(['it can be chosen', pg.evaluate('__app.S.src') == 'sapiens' and abs(v() - pg.evaluate('__app.S.vals.sapiens.knee_extension')) < 1e-6, ''])
     pg.click('#srcPick button:has-text("Automatic")'); res.append(['and back to automatic', abs(v() - k0) < 1e-9, ''])
@@ -112,16 +113,19 @@ def main():
         pg.route('**/my-fits.json', lambda r: r.fulfill(json=[fit])); pg.route('**/sapiens*', slow); pg.goto(base); res = pg.evaluate(MATHS)
         pg.click('#example'); pg.wait_for_selector('#table tbody tr'); pg.wait_for_timeout(200)
         read = lambda: pg.evaluate("__app.S.r.metrics.hip_closed.value"); a = read()
+        res.append(['the example opens on its results, without a save button', pg.is_visible('#advice') and not pg.is_visible('#review') and not pg.is_visible('#save'), '']); bar = pg.evaluate("(()=>{const r=document.querySelector('#table tbody tr'),b=q=>r.querySelector(q).getBoundingClientRect(),v=__app.S.r.metrics.knee_extension.value,d=b('.band'),y=b('.you');return [(y.left+y.width/2-d.left)/d.width,(v-32)/6]})()"); res.append(['the bar puts the rider where the number says', abs(bar[0] - bar[1]) < .06, bar]); step(pg, 1)
         bx = pg.locator('#mark').bounding_box(); q = pg.evaluate("(()=>{const S=__app.S,k=S.key[0].i,p=S.r.auto.Hip[k];return p})()")
         pg.click('#joints button:has-text("Hip")'); [pg.keyboard.press('Shift+ArrowRight') for _ in range(4)]; c = read()
         res.append(['keyboard moves a joint and the angle follows', abs(c - a) > 1, f'{a:.1f}->{c:.1f}'])
         [pg.click('#undo') for _ in range(4)]; res.append(['undo restores', abs(read() - a) < 1e-9, ''])
+        for k in range(4): pg.click('#ok')
+        res.append(['four looks confirm the points and lead to the results', pg.evaluate('__app.S.reviewed') and pg.is_visible('#result') and not pg.is_visible('#review'), '']); step(pg, 3)
         pg.wait_for_selector('#cranks tbody tr'); pg.fill('#a-saddleX', '20'); pg.select_option('#a-crank', '160'); pg.wait_for_timeout(150)
         res.append(['sliders change the prediction', '°' in pg.inner_text('#pred tbody') and pg.inner_text('#o-saddleX') == '20 mm forward' and 'pads' in pg.inner_text('#o-crank'), pg.inner_text('#o-crank')])
         res.append(['five steps in order, saddle first', pg.locator('#coachList li').count() == 5 and pg.inner_text('#coachList li:first-child h3') == 'Saddle height', pg.inner_text('#coachList').replace(chr(10), ' ')[:160]])
-        pg.select_option('#against', str(fit['id'])); res.append(['an earlier fit of mine can be compared', 'since then' in pg.inner_text('#table') or 'no real change' in pg.inner_text('#table'), '']); pg.select_option('#against', '')
-        pg.click('#zero'); res.append(['back to now', pg.inner_text('#pred tbody').count('same') == 7, ''])
-        pg.click('#bb'); pg.wait_for_timeout(100); g = pg.evaluate("(()=>{const S=__app.S;return [S.bb,S.scene.bb]})()"); bx = pg.locator('#mark').bounding_box()
+        step(pg, 2); pg.select_option('#against', str(fit['id'])); res.append(['an earlier fit of mine can be compared', 'since then' in pg.inner_text('#table') or 'no real change' in pg.inner_text('#table'), '']); pg.select_option('#against', '')
+        step(pg, 3); pg.click('#zero'); res.append(['back to now', pg.inner_text('#pred tbody').count('same') == 7, ''])
+        step(pg, 1); pg.click('#bb'); pg.wait_for_timeout(100); g = pg.evaluate("(()=>{const S=__app.S;return [S.bb,S.scene.bb]})()"); bx = pg.locator('#mark').bounding_box()
         pg.evaluate("__app.S.bb=[...__app.S.scene.bb]"); pg.click('#bb'); txt = pg.inner_text('#extra'); res.append(['bottom bracket mark gives the seat angle', '77' in txt and 'none seen' in txt, txt.replace(chr(10), ' ').replace(chr(9), ' ')])
         pg.click('#bb'); d0 = pg.evaluate("__app.S.pd.at"); m = pg.evaluate("(()=>{const r=document.querySelector('#mark').getBoundingClientRect(),c=document.querySelector('#mark');return [r.width]})()")
         pg.evaluate("(()=>{const S=__app.S;S.pd={tab:S.pd.tab,at:[S.bb[0]+95.2,S.bb[1]],set:true}})()"); pg.click('#bb'); txt = pg.inner_text('#extra'); res.append(['a marked pedal sets the millimetres (true hip distance 759)', 'about 760 mm' in txt, txt[-90:].replace(chr(10), ' ')])
@@ -146,9 +150,9 @@ def main():
         pg.evaluate("(()=>{const S=__app.S,F=__app.F;S.track.P.forEach((p,i)=>{if(S.track.t[i]>3&&S.track.t[i]<5)for(const n of ['RElbow','LElbow','RWrist','LWrist']){const q=p[F.KP.indexOf(n)];q[0]-=45;q[1]-=20}})})()"); pg.click('#other'); say = pg.inner_text('#holdSay')
         res.append(['notice says when and what changed', pg.is_visible('#hold') and 'shoulder angle' in say and '3.0 to 5.1' in say and 'leave those strokes out' in say, say]); n1 = pg.evaluate('__app.S.r.strokes'); pg.click('#whole')
         res.append(['they can be counted after all', pg.evaluate('__app.S.r.strokes') > n1 and 'mix two positions' in pg.inner_text('#holdSay'), '']); pg.click('#whole')
-        for w in (1200, 390):
-            pg.set_viewport_size({'width': w, 'height': 850}); pg.wait_for_timeout(120)
-            res.append([f'no sideways scroll at {w}', pg.evaluate('document.documentElement.scrollWidth<=innerWidth'), pg.evaluate("[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,4).map(e=>e.tagName+'#'+e.id+' '+e.textContent.slice(0,20))")])
+        for n, w in [(n, w) for w in (1200, 390) for n in (1, 2, 3)]:
+            step(pg, n); pg.set_viewport_size({'width': w, 'height': 850}); pg.wait_for_timeout(120)
+            res.append([f'no sideways scroll at {w}, step {n}', pg.evaluate('document.documentElement.scrollWidth<=innerWidth'), pg.evaluate("[...document.querySelectorAll('main *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).slice(0,4).map(e=>e.tagName+'#'+e.id+' '+e.textContent.slice(0,20))")])
         pg.set_viewport_size({'width': 1200, 'height': 850}); pg.reload(); extra(pg, res)
         res += [['no page errors', not errs, errs], ['no request leaves the site', not ext, ext]]; b.close()
     for n, ok, x in res: fails += not ok; print('ok  ' if ok else 'FAIL', n, x)

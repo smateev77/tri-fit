@@ -16,7 +16,9 @@ const EXTRA = { road: { back_angle: [30, 45] }, comfort: { back_angle: [50, 60] 
 let mine = []; if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) fetch('my-fits.json').then(r => r.ok ? r.json() : []).then(j => { if (store.get('profile', null)?.name) return; mine = j; if (S) fillAgainst(); drawMine(); }).catch(() => {});
 let S = null;             // current session: {track,size,frames,example,marks,...}
 let session = null, stop = false, box0 = null, url = null, sel = 'Hip', tab = 0, history = [], adj = {}, sim = null, slow = 0;
-const show = (...ids) => ['start', 'film', 'stick', 'record', 'setup', 'busy', 'review', 'result', 'adjust', 'history'].forEach(i => { $(i).hidden = !ids.includes(i); });
+const show = (...ids) => (['start', 'film', 'stick', 'record', 'setup', 'busy', 'review', 'result', 'adjust', 'history'].forEach(i => { $(i).hidden = !ids.includes(i); }), $('steps').hidden = !STEPS.includes(ids[0]));
+const STEPS = ['review', 'result', 'adjust'], go = s => { if (!S?.r) return; show(s); for (const b of $('steps').children) b.dataset.step === s ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); refresh(); scrollTo(0, 0); };
+for (const b of $('steps').children) b.onclick = () => go(b.dataset.step);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('trifit.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('trifit.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
 const targets = () => { const t = { knee_extension: S.bike === 'tt' && S.effort === 'hard' ? TT_KNEE : KNEE[S.effort], ...EXTRA[S.bike] }, own = store.get('targets.' + S.bike, {}); const o = {};
   for (const n of F.NAMES) { const v = own[n] || t[n], s = shift(n); o[n] = v ? { lo: v[0] + s, hi: v[1] + s } : null; } return o; };
@@ -132,21 +134,21 @@ function begin(s) {
   S = { ...s, nth: 0, side: null, level: null, bb: null, pd: null, bbOn: false, whole: false, guide: null, guided: null, edits: [], reviewed: false, src: 'auto', tracks: { auto: s.track }, vals: null, stick: null, slow: null, date: Date.now() }; cache.clear(); tab = 0; sel = 'Hip';
   if ($('setupErr')) $('setupErr').textContent = '';
   try { pickFrames(); } catch (err) { show('setup'); return alertLine('Fewer than three clear pedal strokes in this piece. Pick a part where you pedal steadily, or draw a box around the rider.'); }
-  adj = {}; $('keep').checked = true; buildSliders(); show('review', 'result', 'adjust'); fillAgainst(); refresh(); scrollTo(0, 0);
+  adj = {}; $('keep').checked = true; buildSliders(); fillAgainst(); $('save').hidden = !!S.example; $('again').textContent = S.example ? 'Use my own video' : 'New video'; $('again').className = S.example ? 'main' : ''; delete $('again').dataset.sure; $('saved').textContent = ''; unsaved = !S.example; go(S.example ? 'result' : 'review');
 }
 const level = () => S.level ? Math.atan2(S.level[0][1] - S.level[1][1], S.level[1][0] - S.level[0][0]) * 180 / Math.PI : 0;
 function compute(withMarks = true) {
   const o = { side: S.side, reviewed: S.reviewed, whole: S.whole, spread: withMarks && S.guided ? { knee_extension: S.guided.spread } : null }; let r = F.analyse(S.track, o); const roll = level() * r.face;
   return F.analyse(S.track, { ...o, roll, marks: withMarks && S.marks ? S.marks : null });
 }
-function pickFrames() { S.r = compute(false); S.key = F.keyframes(S.r, S.nth); S.marks = { frames: S.key.map(k => ({ phase: k.phase, d: {} })) }; S.edits = []; S.guide = S.guided = null; }
+function pickFrames() { S.r = compute(false); S.key = F.keyframes(S.r, S.nth); S.marks = { frames: S.key.map(k => ({ phase: k.phase, d: {} })) }; S.edits = []; S.guide = S.guided = null; S.seen = []; }
 const moved = () => S.marks.frames.reduce((n, f) => n + Object.keys(f.d).length, 0);
 function refresh() {
   S.r = compute(); readAll(); drawSources(); drawHold(); $('guide').hidden = !S.guide; $('tools').hidden = !!S.guide; drawTabs(); drawMark(); drawResult();
-  $('undo').disabled = !S.edits.length; $('clear').disabled = !moved(); $('same').disabled = !S.marks.frames[tab].d[sel];
+  $('undo').hidden = $('undo').disabled = !S.edits.length; $('clear').hidden = $('clear').disabled = !moved(); $('same').hidden = $('same').disabled = !S.marks.frames[tab].d[sel];
   const own = !S.example && S.src === 'auto' && store.get('own.m', null); $('own').hidden = !own || moved() > 0; if (own) $('own').textContent = `Start from my corrections of ${new Date(own.date).toLocaleDateString()}`; $('bb').setAttribute('aria-pressed', !!S.bbOn);
-  $('ok').disabled = S.reviewed && !moved(); $('level').setAttribute('aria-pressed', !!S.levelOn);
-  $('gDone').textContent = guideSay(); $('gStart').textContent = S.guided ? 'Do the knee check again' : 'Check the knee in nine taps'; $('revState').textContent = (moved() ? `${moved()} point${moved() > 1 ? 's' : ''} moved by hand; the angles below use them.` : S.reviewed ? 'Points confirmed by you.' : 'Not checked yet.') + (S.level ? ` Picture levelled by ${level().toFixed(1)}°.` : '') + (S.bb ? ` Crank axle marked${S.pd?.set ? ', and the pedal sets the millimetres' : ''}.` : '');
+  $('picN').textContent = `Picture ${tab + 1} of 4: ${TAB[tab].toLowerCase()}`; $('ok').textContent = S.reviewed ? 'See my results' : unseen() < 0 ? 'Looks right, see my results' : 'Looks right, next picture'; $('level').setAttribute('aria-pressed', !!S.levelOn);
+  $('gDone').textContent = guideSay(); $('gStart').textContent = S.guided ? 'Do the knee check again' : 'Check the knee in nine taps'; $('revState').textContent = (moved() ? `${moved()} point${moved() > 1 ? 's' : ''} moved by hand; the angles use them.` : S.reviewed ? 'Points confirmed by you.' : '') + (S.level ? ` Picture levelled by ${level().toFixed(1)}°.` : '') + (S.bb ? ` Crank axle marked${S.pd?.set ? ', and the pedal sets the millimetres' : ''}.` : '');
 }
 function drawHold() {
   const q = S.r.hold, n = q.runs.length, big = { back_angle: ['back', 'higher', 'lower'], shoulder_angle: ['shoulder angle', 'wider', 'tighter'], arm_angle: ['elbow', 'straighter', 'more bent'] }; $('hold').hidden = !n; if (!n) return;
@@ -156,7 +158,7 @@ function drawHold() {
   $('whole').hidden = q.split; $('whole').textContent = S.whole ? 'Leave those strokes out' : 'Count those strokes too'; $('part').hidden = !!S.example;
 }
 function drawTabs() {
-  $('tabs').replaceChildren(...TAB.map((n, i) => btn(n + (Object.keys(S.marks.frames[i].d).length ? ' •' : ''), i === tab, () => { tab = i; refresh(); })));
+  $('tabs').replaceChildren(...TAB.map((n, i) => btn(n + (Object.keys(S.marks.frames[i].d).length ? ' •' : ''), i === tab, () => { if (!S.seen.includes(tab)) S.seen.push(tab); tab = i; refresh(); }))); [...$('tabs').children].forEach((b, i) => b.classList.toggle('seen', S.reviewed || S.seen.includes(i)));
   $('joints').replaceChildren(...F.MOVABLE.map(j => btn(NICE[j] + (S.marks.frames[tab].d[j] ? ' •' : ''), j === sel, () => { sel = j; refresh(); $('mark').focus({ preventScroll: true }); })));
 }
 function btn(text, on, f) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.setAttribute('aria-pressed', on); b.onclick = f; return b; }
@@ -209,7 +211,8 @@ mk.onpointerup = mk.onpointercancel = () => { if (!drag) return; if (drag.guide)
 mk.onkeydown = e => { if (S.guide && e.key === 'Enter' && S.guide.taps[S.guide.n]) { e.preventDefault(); return $('gNext').click(); } const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d) return; e.preventDefault(); const s = e.shiftKey ? 6 : 1.5; if (S.guide) { const b = V.b, c = S.guide.taps[S.guide.n] || [b.x + b.w / 2, b.y + b.h / 2]; return tapAt([c[0] + d[0] * s, c[1] + d[1] * s]); } snap(); if (S.bbOn) { S.bb = [S.bb[0] + d[0] * s, S.bb[1] + d[1] * s]; return refresh(); } const p = point(sel); place(sel, [p[0] + d[0] * s, p[1] + d[1] * s]); refresh(); };
 function lens(p) { const l = $('loupe'), x = l.getContext('2d'), s = Math.max(20, V.b.h * .07); l.hidden = false; l.classList.toggle('r', p[0] < V.b.x + V.b.w / 2 && p[1] < V.b.y + V.b.h / 2);
   x.fillStyle = '#000'; x.fillRect(0, 0, 180, 180); x.drawImage(V.im, p[0] - s, p[1] - s, 2 * s, 2 * s, 0, 0, 180, 180); x.strokeStyle = '#ff3b47'; x.lineWidth = 2; x.beginPath(); x.moveTo(90, 60); x.lineTo(90, 120); x.moveTo(60, 90); x.lineTo(120, 90); x.stroke(); }
-$('ok').onclick = () => { S.reviewed = true; S.bbOn = S.levelOn = false; if (moved() && !S.example && S.src === 'auto') store.set('own.m', { date: Date.now(), ...F.keepMarks(S.r, S.marks) }); refresh(); $('result').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); };
+const unseen = () => [1, 2, 3].map(k => (tab + k) % 4).find(k => !S.seen.includes(k)) ?? -1;
+$('ok').onclick = () => { if (!S.seen.includes(tab)) S.seen.push(tab); const n = unseen(); if (!S.reviewed && n >= 0) { tab = n; return refresh(); } S.reviewed = true; S.bbOn = S.levelOn = false; if (moved() && !S.example && S.src === 'auto') store.set('own.m', { date: Date.now(), ...F.keepMarks(S.r, S.marks) }); go('result'); };
 $('undo').onclick = () => { const o = JSON.parse(S.edits.pop()); S.marks = o.m; S.level = o.l; S.bb = o.b; S.pd = o.p; S.key = o.k; S.guided = o.g; if (!S.level) S.levelOn = false; if (!S.bb) S.bbOn = false; refresh(); };
 $('same').onclick = () => { const d = S.marks.frames[tab].d[sel]; if (!d) return; snap(); S.marks.frames.forEach(f => { f.d[sel] = [...d]; }); refresh(); };
 $('own').onclick = () => { const own = store.get('own.m', null); if (!own) return; snap(); S.marks.frames.forEach(f => { f.d = F.useMarks(S.r, own, f.phase); }); S.guided = null; S.reviewed = false; refresh(); $('revState').textContent = 'Your earlier corrections are filled in. Check each picture and move what is still off.'; };
@@ -252,7 +255,7 @@ let slowReady = false; if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname))
 function readAll() { S.vals = {}; for (const [k, t] of Object.entries(S.tracks)) try { const r = F.analyse(t, { side: S.r.side, whole: S.whole, roll: S.r.roll }); S.vals[k] = Object.fromEntries(F.NAMES.map(n => [n, r.metrics[n].value])); } catch { S.vals[k] = null; } if (!S.vals.auto || !S.vals[S.src]) S.vals = null; }
 function drawSources() {
   const ks = Object.keys(S.tracks).filter(k => S.vals?.[k]), many = ks.length > 1; $('slow').hidden = !slowReady || !!S.example || !!S.tracks.sapiens; $('findStick').hidden = !!S.example; $('findStick').textContent = S.tracks.stickers ? 'Find the stickers again' : 'I have stickers on: find them';
-  $('srcBox').hidden = !many; if (!many) return;
+  $('srcBox').hidden = !many; if (!many) return; $('acc').open = true;
   $('srcPick').replaceChildren(...ks.map(k => btn(SRC[k], k === S.src, () => useSource(k))));
   $('srcT').tHead.rows[0].replaceChildren(el('th', 'Before hand corrections'), ...ks.map(k => el('th', SRC[k]))); $('srcT').tBodies[0].replaceChildren(...F.NAMES.map(n => { const tr = el('tr'); tr.append(el('td', F.METRICS[n].label), ...ks.map(k => { const d = S.vals[k][n] - S.vals.auto[n], c = el('td', Math.round(S.vals[k][n]) + '°', k === S.src ? 'inside' : ''); if (k !== 'auto' && Math.abs(d) >= .5) c.append(el('small', signed(d) + '°')); return c; })); return tr; }));
   const k = 'knee_extension', V = S.vals, say = []; if (S.stick) say.push(S.stick); if (S.slow) say.push(S.slow);
@@ -261,7 +264,7 @@ function drawSources() {
   $('srcSay').textContent = say.join(' ');
 }
 function useSource(k) { if (!S.tracks[k] || k === S.src) return; const side = S.r.side; S.src = k; S.track = S.tracks[k]; S.side = side; S.reviewed = false; const t = tab; pickFrames(); tab = t; fillAgainst(); refresh(); }
-function back() { show('review', 'result', 'adjust'); refresh(); }
+function back() { go('review'); }
 const span = r => F.median(r.auto.Hip.map((h, k) => Math.hypot(h[0] - r.auto.Knee[k][0], h[1] - r.auto.Knee[k][1])));
 
 const pc = document.createElement('canvas'), px = pc.getContext('2d', { willReadFrequently: true });
@@ -307,17 +310,22 @@ $('part').onclick = () => show('setup');
 
 /* ---------- results ---------- */
 function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+/* the target as a band, the rider as a dot with its error, on a scale 20 degrees wider than the target */
+function scale(v, band, t) {
+  const w = el('div', null, 'scale'); if (!t || !Number.isFinite(t.lo)) { w.append(el('small', 'no agreed target')); return w; } const a = t.lo - 20, b = t.hi + 20, at = x => Math.max(0, Math.min(100, (x - a) / (b - a) * 100)), put = (c, l, r) => { const i = el('i', null, c); i.style.left = at(l) + '%'; if (r != null) i.style.width = at(r) - at(l) + '%'; return i; };
+  const bar = el('div', null, 'bar2'); bar.append(put('band', t.lo, t.hi), put('err', v - band, v + band), put('you', v)); const s = el('small', `${t.lo} to ${t.hi}°`); s.style.left = (at(t.lo) + at(t.hi)) / 2 + '%'; w.append(bar, s); return w;
+}
 function drawResult() {
   const T = targets(), r = S.r, chk = F.checks(r, S.track, S.size, S.bike === 'tt'), ad = F.advice(r, T.knee_extension, chk), old = [...history, ...mine].find(h => h.id === +$('against').value);
-  $('advice').replaceChildren(...(S.example ? [el('p', 'Example with a drawn rider, not a real person.', 'small')] : []), el('h2', ad.head), el('p', ad.text));
-  $('checks').replaceChildren(...chk.map(c => el('li', c.text, c.ok ? '' : 'no')));
-  $('table').tBodies[0].replaceChildren(...F.NAMES.map(n => {
-    const m = r.metrics[n], M = F.METRICS[n], tr = el('tr'), a = el('td', M.label), y = el('td'), g = el('td'), w = el('td'), t = T[n];
+  $('advice').replaceChildren(...(S.example ? [el('p', 'Example with a drawn rider, not a real person.', 'small')] : []), el('h2', ad.head), el('p', ad.text)); if (!r.reviewed && !S.example) { const b = btn('Check the points first', false, () => go('review')); b.removeAttribute('aria-pressed'); $('advice').append(b); }
+  $('checks').replaceChildren(...chk.map(c => el('li', c.text, c.ok ? '' : 'no'))); const bad = chk.filter(c => !c.ok).length; $('chkSum').textContent = bad ? `Can you trust this clip? ${bad} of ${chk.length} checks failed` : `Can you trust this clip? All ${chk.length} checks passed`; $('chkSum').className = bad ? 'outside' : ''; if (bad) $('chkBox').open = true;
+  const goals = []; $('table').tBodies[0].replaceChildren(...F.NAMES.map(n => {
+    const m = r.metrics[n], M = F.METRICS[n], tr = el('tr'), a = el('td', M.label), y = el('td'), g = el('td'), w = el('td'), tg = el('td'), t = T[n];
     y.append(el('b', Math.round(m.value) + '°'), ' ±' + Math.round(m.band)); if (r.marked && Math.abs(m.value - m.auto) >= .5) y.append(el('small', `${Math.round(m.auto)}° before your corrections`));
     if (old) { const mix = (old.source || 'auto') !== S.src && S.vals, d = mix ? S.vals.auto[n] - (old.automatic?.[n] ?? old.metrics[n]) : m.value - old.metrics[n], ex = old.plan?.change?.[n]; y.append(el('small', Math.abs(d) < M.real ? `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(0)}°: no real change` : `${d > 0 ? '+' : '−'}${Math.abs(d).toFixed(0)}° since then`)); if (ex != null) y.append(el('small', `expected ${signed(ex)}°`)); }
-    ['lo', 'hi'].forEach((q, i) => { const f = el('input'); f.type = 'text'; f.inputMode = 'numeric'; f.id = `t-${n}-${q}`; f.value = t?.[q] ?? ''; f.setAttribute('aria-label', `${M.label}, ${i ? 'highest' : 'lowest'} target`); f.onchange = () => setTarget(n); g.append(f); if (!i) g.append(' to '); });
-    const vd = F.verdict(m.value, m.band, t?.lo, t?.hi); w.append(el('span', vd === 'none' ? 'No agreed target' : vd[0].toUpperCase() + vd.slice(1), vd.split(' ')[0])); if (m.unsteady) w.append(el('small', 'unsteady points'));
-    tr.append(a, y, g, w); return tr; }));
+    ['lo', 'hi'].forEach((q, i) => { const f = el('input'); f.type = 'text'; f.inputMode = 'numeric'; f.id = `t-${n}-${q}`; f.value = t?.[q] ?? ''; f.setAttribute('aria-label', `${M.label}, ${i ? 'highest' : 'lowest'} target`); f.onchange = () => setTarget(n); tg.append(f); if (!i) tg.append(' to '); }); { const q = el('tr'); q.append(el('td', M.label), tg); goals.push(q); } g.append(scale(m.value, m.band, t));
+    const vd = F.verdict(m.value, m.band, t?.lo, t?.hi); w.append(el('span', vd === 'none' ? 'No agreed target' : vd[0].toUpperCase() + vd.slice(1), 'chip ' + vd.split(' ')[0])); if (m.unsteady) w.append(el('small', 'unsteady points'));
+    tr.append(a, y, g, w); return tr; })); $('targets').tBodies[0].replaceChildren(...goals);
   $('src').textContent = 'The knee target comes from published dynamic studies. ' + ({ road: 'The back target is a fitters\' rule of thumb.', comfort: 'The back target is a fitters\' rule of thumb.', tt: 'The aerobar ranges are the ones a commercial fitting service uses, shifted to how this page measures.', other: '' }[S.bike]) + ' For the others there is no agreed number, so watch how they change.' + (S.src !== 'auto' && S.bike === 'tt' ? ` All targets except the first are shifted to match the ${S.src === 'stickers' ? 'stickers' : 'slow check'}, because they were set on automatic points.` : '') + (old && (old.source || 'auto') !== S.src ? ' The other session used different points, so the changes compare the automatic points of both.' : '');
   drawCoach(T, chk); drawExtra(old); drawTrace(); drawAdjust();
 }
@@ -327,7 +335,7 @@ function drawCoach(T, chk) {
   const say = c => ({ ok: `Leave it: ${c.why}.`, none: 'No target set.', wait: `Wait: ${c.why}.`, close: `Maybe ${go(c)}: ${c.why}, but by less than the measuring error. Film again before you move anything.`,
     check: `Looks like ${go(c)}: ${c.why}. ${S.r.reviewed ? 'A clip check failed, so fix that first.' : 'Check the points first.'}`,
     change: `${c === first ? `${cap(go(c))}, then film again` : `Later, maybe ${go(c)}`}: ${c.why}.${Math.abs(c.mm) >= 10 ? ' Do it in two steps of 5 mm, a few rides apart.' : ''}` })[c.state];
-  $('coachList').replaceChildren(...list.map(c => { const li = el('li', null, c === first ? 'first' : ''), t = el('p', say(c)), h = el('h3', name(c.key)); li.append(h, t); if (c.mm) { const b = btn('Try it on screen', false, () => { setAdj(c.key === 'crank' ? { crank: Math.max(150, S.crank + c.mm) } : { [c.key]: c.mm }); $('ghost').scrollIntoView({ block: 'center' }); }); b.removeAttribute('aria-pressed'); li.append(b); } return li; }));
+  $('coachList').replaceChildren(...list.map(c => { const li = el('li', null, c === first ? 'first' : ''), t = el('p', say(c)), h = el('h3', name(c.key)); li.append(h, t); if (c.mm) { const b = btn('Try it on screen', false, () => { setAdj(c.key === 'crank' ? { crank: Math.max(150, S.crank + c.mm) } : { [c.key]: c.mm }); go('adjust'); }); b.removeAttribute('aria-pressed'); li.append(b); } return li; }));
 }
 /* foot and seat: no agreed target exists for either, so they are shown and compared, never judged */
 function extra() { const f = F.foot(S.r), s = F.seat(S.r, S.bb), mm = opts().mm; return { foot: f, seat: s && !S.bbOn ? { angle: s.angle, dist: s.dist * mm, slide: s.slide * mm } : null }; }
@@ -338,7 +346,7 @@ function drawExtra(old) {
   rows.push(['Knee ahead of ankle, furthest forward', `${Math.round(F.kneeAhead(S.r))}°`, old?.ahead != null ? F.kneeAhead(S.r) - old.ahead : null]);
   $('extra').tBodies[0].replaceChildren(...rows.map(([a, b, d]) => { const tr = el('tr'), y = el('td'); y.append(el('b', b)); if (d != null) y.append(el('small', ch(d, F.FOOT_REAL, '°'))); tr.append(el('td', a), y); return tr; }),
     ...(e.seat ? [['Seat angle, axle to hip', `${e.seat.angle.toFixed(1)}°`, ds], ['Axle to hip', `about ${Math.round(e.seat.dist / 5) * 5} mm`, null], ['Slide on the saddle in this clip', Math.abs(e.seat.slide) < 5 ? 'none seen' : `${Math.abs(Math.round(e.seat.slide))} mm ${e.seat.slide > 0 ? 'forward' : 'back'}`, null]].map(([a, b, d]) => { const tr = el('tr'), y = el('td'); y.append(el('b', b)); if (d != null) y.append(el('small', ch(d, F.SEAT_REAL, '°'))); tr.append(el('td', a), y); return tr; }) : []));
-  const say = []; if (!e.seat) say.push('Mark the crank axle on the picture above to see your seat angle and whether you slide on the saddle.'); else if (!S.level) say.push('Level the picture too: a tilted camera shifts the seat angle by the same number of degrees.');
+  const say = []; if (!e.seat) say.push('To see your seat angle and whether you slide on the saddle, mark the crank axle: Check points, More tools.'); else if (!S.level) say.push('Level the picture too: a tilted camera shifts the seat angle by the same number of degrees.');
   if (df != null && Math.abs(df) >= F.FOOT_REAL && Math.abs(dk) >= F.METRICS.knee_extension.real) say.push(`Your toes point ${df > 0 ? 'further down' : 'less down'} than last time. That changes the knee angle by itself, so film again at the same cadence before you touch the saddle.`);
   if (ds != null && Math.abs(ds) >= F.SEAT_REAL) say.push(`You sit further ${ds > 0 ? 'forward' : 'back'} over the pedals than last time. If the saddle did not move, you did.`);
   $('extraSay').textContent = say.join(' ');
@@ -354,11 +362,13 @@ function drawTrace() {
 }
 function record() { return { id: S.date, date: new Date(S.date).toISOString(), name: S.name, note: S.note || '', bike: S.bike, effort: S.effort, cadence: Math.round(S.r.cadence), strokes: S.r.strokes, checked: S.r.reviewed, moved: moved(), source: S.src, sources: S.vals && Object.fromEntries(Object.entries(S.vals).filter(e => e[1]).map(([k, o]) => [k, Object.fromEntries(F.NAMES.map(n => [n, +o[n].toFixed(1)]))])), kneeCheck: S.guided && { range: +S.guided.range.toFixed(1) }, positionChanges: S.r.hold.runs.map(q => [+q.from.toFixed(1), +q.to.toFixed(1)]), leftOut: !!S.r.off,
   metrics: Object.fromEntries(F.NAMES.map(n => [n, +S.r.metrics[n].value.toFixed(1)])), crank: S.crank, ahead: +F.kneeAhead(S.r).toFixed(1), ...(e => ({ foot: e.foot.map(a => +a.toFixed(1)), seat: e.seat && { angle: +e.seat.angle.toFixed(1), dist: Math.round(e.seat.dist), slide: Math.round(e.seat.slide) } }))(extra()), plan: Object.values(adj).some(Boolean) && sim ? { adjustments: fullAdj(), change: Object.fromEntries(F.NAMES.map(n => [n, +sim.metrics[n].change.toFixed(1)])) } : null, automatic: Object.fromEntries(F.NAMES.map(n => [n, +(S.vals?.auto || S.r.metrics)[n]?.toFixed?.(1) || +S.r.metrics[n].auto.toFixed(1)])) }; }
-$('save').onclick = () => { if (S.example) return void ($('saved').textContent = 'The example is not saved. Try it with your own video.'); const q = record(); history = [q, ...history.filter(h => h.id !== q.id)].slice(0, 60); $('saved').textContent = store.set('history', history) ? 'Saved on this device.' : 'This browser would not store it. Use Download data instead.'; fillAgainst(); };
+$('save').onclick = () => { if (S.example) return void ($('saved').textContent = 'The example is not saved. Try it with your own video.'); const q = record(); history = [q, ...history.filter(h => h.id !== q.id)].slice(0, 60); unsaved = !store.set('history', history); $('saved').textContent = !unsaved ? 'Saved on this device.' : 'This browser would not store it. Use Download data instead.'; fillAgainst(); };
 function fillAgainst() { const s = $('against'), keep = s.value, b = [...history, ...mine].filter(h => h.id !== S.date); s.replaceChildren(new Option(b.length ? 'Nothing' : 'No saved sessions yet', ''), ...b.map(h => new Option(label(h), h.id))); s.value = b.some(h => h.id === +keep) ? keep : ''; }
 const label = h => `${new Date(h.id).toLocaleDateString()}, ${h.note || h.name}${h.source === 'stickers' ? ' (stickers)' : ''}`;
 $('against').onchange = drawResult;
-function drawHistory() { $('hist').replaceChildren(...history.map(h => { const l = el('li'), d = el('button', 'Delete'); d.onclick = () => { if (!d.dataset.sure) { d.dataset.sure = 1; d.textContent = 'Really delete?'; return; } history = history.filter(q => q.id !== h.id); store.set('history', history); home(); }; l.append(el('span', label(h)), el('span', `Knee ${Math.round(h.metrics.knee_extension)}°, back ${Math.round(h.metrics.back_angle)}°${h.cadence ? `, ${h.cadence} rpm` : ''}`), d, ...[h.setup, h.advice && 'Advice then: ' + h.advice].filter(Boolean).map(t => el('small', t))); return l; })); }
+let allHist = false; $('allHist').onclick = () => { allHist = true; drawHistory(); };
+$('toAdj').onclick = () => go('adjust'); $('traceBox').ontoggle = () => S?.r && drawTrace();
+function drawHistory() { const n = history.length; $('allHist').hidden = n < 7 || allHist; $('allHist').textContent = `Show all ${n} sessions`; $('savePro').hidden = !n; $('hist').replaceChildren(...(allHist || n < 7 ? history : history.slice(0, 5)).map(h => { const l = el('li'), d = el('button', 'Delete', 'quiet'); d.onclick = () => { if (!d.dataset.sure) { d.dataset.sure = 1; d.textContent = 'Really delete?'; return; } history = history.filter(q => q.id !== h.id); store.set('history', history); home(); }; l.append(el('span', label(h)), el('span', `Knee ${Math.round(h.metrics.knee_extension)}°, back ${Math.round(h.metrics.back_angle)}°${h.cadence ? `, ${h.cadence} rpm` : ''}`), d, ...[h.setup, h.advice && 'Advice then: ' + h.advice].filter(Boolean).map(t => el('small', t))); return l; })); }
 function drawMine() { $('mineBox').hidden = !mine.length; $('mine').tBodies[0].replaceChildren(...mine.map(h => { const tr = el('tr'), m = h.metrics; tr.append(el('td', new Date(h.id).toLocaleDateString()), ...['knee_extension', 'hip_closed', 'back_angle', 'shoulder_angle'].map(n => el('td', Math.round(m[n]) + '°')), el('td', h.advice)); return tr; })); }
 function save(blob, name) { const a = el('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); }
 const fname = () => (S.name || 'fit').replace(/[^\w-]+/g, '_') + '_' + new Date(S.date).toLocaleDateString('sv');
@@ -366,7 +376,7 @@ $('json').onclick = () => save(new Blob([JSON.stringify({ app: 'tri-fit', versio
 $('pic').onclick = async () => { const b = view(), W = 800, k = W / b.w, H = Math.round(b.h * k), c = el('canvas'); c.width = 2 * W; c.height = 2 * (H + 44) + 60; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
   for (let f = 0; f < 4; f++) { const ox = f % 2 * W, oy = (f >> 1) * (H + 44) + 44, im = await image(S.key[f].i); x.drawImage(im, b.x, b.y, b.w, b.h, ox, oy, W, H); x.save(); x.beginPath(); x.rect(ox, oy, W, H); x.clip(); skeleton(x, f, 1.3, p => [(p[0] - b.x) * k + ox, (p[1] - b.y) * k + oy]); x.restore(); x.fillStyle = '#111a20'; x.font = '600 24px system-ui,sans-serif'; x.fillText(TAB[f], ox + 12, oy - 13); }
   const m = S.r.metrics; x.font = '24px system-ui,sans-serif'; x.fillText(`Knee ${Math.round(m.knee_extension.value)}° to ${Math.round(m.knee_flexion.value)}°   Hip ${Math.round(m.hip_closed.value)}° to ${Math.round(m.hip_open.value)}°   Back ${Math.round(m.back_angle.value)}°   Shoulder ${Math.round(m.shoulder_angle.value)}°   Elbow ${Math.round(m.arm_angle.value)}°   ${Math.round(S.r.cadence)} rpm`, 12, c.height - 20); c.toBlob(q => save(q, fname() + '.png'), 'image/png'); };
-$('print').onclick = () => print(); $('again').onclick = () => home();
+$('print').onclick = () => print(); $('again').onclick = () => { if (unsaved && !$('again').dataset.sure) { $('again').dataset.sure = 1; $('again').textContent = 'Not saved. Leave it?'; return; } home(); };
 /* ---------- a rider's file ---------- */
 function drawWho() { const p = store.get('profile', null) || {}; $('proForm').hidden = true; $('who').hidden = !p.name; $('newPro').hidden = !!p.name; $('whoName').textContent = p.name || ''; $('facts').replaceChildren(...(p.facts || []).flatMap(([a, b]) => [el('dt', a), el('dd', b)])); $('next').textContent = p.next || ''; }
 const factRow = (a = '', b = '') => { const d = el('div', null, 'fact'), q = [[a, 'What, for example Saddle height', 160], [b, 'Value, for example 74.5 cm', 160]].map(([v, h, n]) => { const i = el('input'); i.value = v; i.placeholder = h; i.maxLength = n; i.setAttribute('aria-label', h); return i; }); d.append(...q); return d; };
@@ -383,7 +393,8 @@ $('proFile').onchange = async e => {
   const n = history.length + store.get('front', []).length; if (!n) return use();
   const b = el('button', 'Replace them'); b.onclick = use; say.replaceChildren(`This device already holds ${n} saved session${n > 1 ? 's' : ''}. Opening this profile replaces them, so save yours to a file first. `, b);
 };
-function home() { stop = true; closeCam(); $('stickOn').checked = false; if (url) { URL.revokeObjectURL(url); url = null; v.removeAttribute('src'); v.load(); } drawHistory(); drawWho(); show('start', 'film', ...(history.length || store.get('profile', null)?.name || store.get('front', []).length ? ['history'] : [])); scrollTo(0, 0); }
+let unsaved = false; addEventListener('beforeunload', e => { if (unsaved) e.preventDefault(); });     // a finished analysis is not lost by a stray tap
+function home() { unsaved = false; stop = true; closeCam(); $('stickOn').checked = false; if (url) { URL.revokeObjectURL(url); url = null; v.removeAttribute('src'); v.load(); } drawHistory(); drawWho(); show('start', 'film', ...(history.length || store.get('profile', null)?.name || store.get('front', []).length ? ['history'] : [])); scrollTo(0, 0); }
 
 /* ---------- try a change ---------- */
 const cranks = () => Array.from({ length: 13 }, (_, i) => 150 + 2.5 * i);
@@ -415,7 +426,7 @@ function drawSim() {
 async function drawGhost() {
   $('gtabs').replaceChildren(...TAB.map((n, i) => btn(n, i === tab, () => { tab = i; refresh(); })));
   const c = $('ghost'), f = tab, my = sim, i = S.key[f].i, im = await image(i); if (f !== tab || my !== sim) return;
-  const b = view(), dpr = Math.min(2, devicePixelRatio || 1), cw = Math.min(c.parentElement.clientWidth, innerHeight * .7 * b.w / b.h), k = cw * dpr / b.w; c.style.width = cw + 'px'; c.width = Math.round(cw * dpr); c.height = Math.round(b.h * k);
+  const b = view(), dpr = Math.min(2, devicePixelRatio || 1), cw = Math.min(c.parentElement.clientWidth, innerHeight * (innerWidth <= 860 ? .38 : .7) * b.w / b.h), k = cw * dpr / b.w; c.style.width = cw + 'px'; c.width = Math.round(cw * dpr); c.height = Math.round(b.h * k);
   const x = c.getContext('2d'), tr = p => [(p[0] - b.x) * k, (p[1] - b.y) * k]; x.drawImage(im, b.x, b.y, b.w, b.h, 0, 0, c.width, c.height); x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(0, 0, c.width, c.height); x.lineCap = x.lineJoin = 'round';
   for (const [kp, col, w] of [[S.r.kp, '#ffd94a', 3], [my.kp, '#28c8ff', 5]]) { if (kp === my.kp && !Object.keys(fullAdj()).some(q => fullAdj()[q])) continue; x.strokeStyle = col; x.lineWidth = w * dpr; for (const ch of [['Shoulder', 'Hip', 'Knee', 'Ankle'], ['Shoulder', 'Elbow', 'Wrist']]) { x.beginPath(); ch.forEach((j, q) => x[q ? 'lineTo' : 'moveTo'](...tr(kp[j][i]))); x.stroke(); } for (const j of F.MOVABLE) { x.beginPath(); x.arc(...tr(kp[j][i]), 5 * dpr, 0, 7); x.fillStyle = col; x.fill(); } }
 }
@@ -454,7 +465,7 @@ const demo = F.synth({ noise: 0, seconds: 4, rpm: 60, rate: 30 }); let hf = 0;
 $('example').onclick = () => { const e = F.synth({ noise: 1.2 }); begin({ track: e.track, size: e.size, frames: null, example: true, scene: e.bike, name: 'Example', note: '', bike: 'tt', effort: 'hard', crank: 170 }); };
 
 /* ---------- stickers: how to place them ---------- */
-$('stickBtn').onclick = $('stickBtn2').onclick = () => { show('stick'); drawMap(); scrollTo(0, 0); };
+$('stickBtn').onclick = () => { show('stick'); drawMap(); scrollTo(0, 0); };
 $('stickHome').onclick = () => home();
 $('stickFile').onclick = () => { $('file').click(); $('stickOn').checked = true; };
 $('stickRec').onclick = () => { filmHere(); $('stickOn').checked = true; };
