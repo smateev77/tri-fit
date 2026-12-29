@@ -16,7 +16,7 @@ const EXTRA = { road: { back_angle: [30, 45] }, comfort: { back_angle: [50, 60] 
 let mine = []; if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) fetch('my-fits.json').then(r => r.ok ? r.json() : []).then(j => { if (store.get('profile', null)?.name) return; mine = j; if (S) fillAgainst(); drawMine(); }).catch(() => {});
 let S = null;             // current session: {track,size,frames,example,marks,...}
 let session = null, stop = false, box0 = null, url = null, sel = 'Hip', tab = 0, history = [], adj = {}, sim = null, slow = 0;
-const show = (...ids) => (['start', 'film', 'stick', 'record', 'setup', 'busy', 'review', 'result', 'adjust', 'history'].forEach(i => { $(i).hidden = !ids.includes(i); }), $('steps').hidden = !STEPS.includes(ids[0]));
+const show = (...ids) => (['start', 'film', 'stick', 'record', 'setup', 'busy', 'review', 'result', 'adjust', 'history'].forEach(i => { $(i).hidden = !ids.includes(i); }), $('steps').hidden = !STEPS.includes(ids[0]), $('mineBox').hidden = ids[0] !== 'start' || !mine.length);
 const STEPS = ['review', 'result', 'adjust'], go = s => { if (!S?.r) return; show(s); for (const b of $('steps').children) b.dataset.step === s ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); refresh(); scrollTo(0, 0); };
 for (const b of $('steps').children) b.onclick = () => go(b.dataset.step);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('trifit.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('trifit.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
@@ -57,12 +57,10 @@ function progress(title, part, text) { $('busyT').textContent = title; $('barI')
 async function loadModel() {
   if (session) return session;
   progress('Loading the joint finder', 0, 'Only needed the first time.');
-  const r = await fetch(MODEL); if (!r.ok) throw new Error('download');
-  const rd = r.body.getReader(), parts = []; let n = 0;
-  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; progress('Loading the joint finder', n / MODEL_BYTES * .9, `${(n / 1e6).toFixed(1)} of ${(MODEL_BYTES / 1e6).toFixed(1)} MB`); }
-  const buf = new Uint8Array(await new Blob(parts).arrayBuffer());
+  const all = MODEL_BYTES + Shared.RUNTIME[1], tell = n => progress('Loading the joint finder', n / all * .9, `${(n / 1e6).toFixed(1)} of ${(all / 1e6).toFixed(1)} MB`);
+  const buf = await Shared.grab(MODEL, MODEL_BYTES, tell); ort.env.wasm.wasmBinary ||= await Shared.grab(...Shared.RUNTIME, n => tell(MODEL_BYTES + n));
   ort.env.wasm.wasmPaths = new URL('vendor/', document.baseURI).href; ort.env.wasm.proxy = true;
-  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1;
+  ort.env.wasm.numThreads = Shared.threads();
   progress('Starting the joint finder', .95, 'This can take a few seconds on a phone.');
   return session = await ort.InferenceSession.create(buf, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
 }
@@ -370,8 +368,8 @@ $('against').onchange = drawResult;
 let allHist = false; $('allHist').onclick = () => { allHist = true; drawHistory(); };
 $('toAdj').onclick = () => go('adjust'); $('traceBox').ontoggle = () => S?.r && drawTrace();
 function drawHistory() { const n = history.length; $('allHist').hidden = n < 7 || allHist; $('allHist').textContent = `Show all ${n} sessions`; $('savePro').hidden = !n; $('hist').replaceChildren(...(allHist || n < 7 ? history : history.slice(0, 5)).map(h => { const l = el('li'), d = el('button', 'Delete', 'quiet'); d.onclick = () => { if (!d.dataset.sure) { d.dataset.sure = 1; d.textContent = 'Really delete?'; return; } history = history.filter(q => q.id !== h.id); store.set('history', history); home(); }; l.append(el('span', label(h)), el('span', `Knee ${Math.round(h.metrics.knee_extension)}°, back ${Math.round(h.metrics.back_angle)}°${h.cadence ? `, ${h.cadence} rpm` : ''}`), d, ...[h.setup, h.advice && 'Advice then: ' + h.advice].filter(Boolean).map(t => el('small', t))); return l; })); }
-function drawMine() { $('mineBox').hidden = !mine.length; $('mine').tBodies[0].replaceChildren(...mine.map(h => { const tr = el('tr'), m = h.metrics; tr.append(el('td', new Date(h.id).toLocaleDateString()), ...['knee_extension', 'hip_closed', 'back_angle', 'shoulder_angle'].map(n => el('td', Math.round(m[n]) + '°')), el('td', h.advice)); return tr; })); }
-function save(blob, name) { const a = el('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); }
+function drawMine() { $('mineBox').hidden = !mine.length || $('start').hidden; $('mine').tBodies[0].replaceChildren(...mine.map(h => { const tr = el('tr'), m = h.metrics; tr.append(el('td', new Date(h.id).toLocaleDateString()), ...['knee_extension', 'hip_closed', 'back_angle', 'shoulder_angle'].map(n => el('td', Math.round(m[n]) + '°')), el('td', h.advice)); return tr; })); }
+const save = Shared.give;
 const fname = () => (S.name || 'fit').replace(/[^\w-]+/g, '_') + '_' + new Date(S.date).toLocaleDateString('sv');
 $('json').onclick = () => save(new Blob([JSON.stringify({ app: 'tri-fit', version: 1, ...record(), roll: +level().toFixed(2), size: S.size, side: S.r.side, corrections: S.marks, joints: F.KP, track: { t: S.track.t.map(a => +a.toFixed(4)), P: S.track.P.map(f => f.map(p => p.map(a => +a.toFixed(1)))) } })], { type: 'application/json' }), fname() + '.json');
 $('pic').onclick = async () => { const b = view(), W = 800, k = W / b.w, H = Math.round(b.h * k), c = el('canvas'); c.width = 2 * W; c.height = 2 * (H + 44) + 60; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
@@ -505,7 +503,7 @@ function film() {
 history = store.get('history', []); if (!Array.isArray(history)) history = [];
 const pf = store.get('prefs', {}); $('crank').replaceChildren(...cranks().map(c => new Option(c + ' mm', c))); $('crank').value = 170;
 for (const k of ['bike', 'effort', 'len', 'crank']) if (pf[k]) $(k).value = pf[k];
-home();
+home(); Shared.offer($('getApp')); if (history.length) Shared.keep();
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 self.__app = { get S() { return S; }, get V() { return V; }, F };     // for the automated checks
 })();

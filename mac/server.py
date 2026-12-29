@@ -33,6 +33,10 @@ sapiens = Sapiens()
 class H(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json'}
     def log_message(self, *a): pass
+    def end_headers(self):                       # the two headers that let the page use several CPU cores; no stale copies after an update
+        self.send_header('Cross-Origin-Opener-Policy', 'same-origin'); self.send_header('Cross-Origin-Embedder-Policy', 'require-corp'); self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
+        if not any(b'Cache-Control' in h for h in getattr(self, '_headers_buffer', [])): self.send_header('Cache-Control', 'no-cache')
+        super().end_headers()
     def ours(self):                              # another website must not reach this through the visitor's browser
         port = self.server.server_port; host = self.headers.get('Host', ''); org = self.headers.get('Origin'); ok = {f'127.0.0.1:{port}', f'localhost:{port}'}
         if host in ok and (org is None or org in {f'http://{h}' for h in ok}): return True
@@ -58,9 +62,13 @@ class H(http.server.SimpleHTTPRequestHandler):
         try: r = sapiens.ask(data, box, task); self.answer(500 if 'error' in r else 200, r)
         except (BrokenPipeError, ConnectionResetError): sapiens.stop()
         except Exception as e: self.answer(500, {'error': str(e)})
+def with_app(parent=os.getppid()):               # started by Tri Fit.app: stop when the app is gone, even if it crashed
+    while os.getppid() == parent: time.sleep(2)
+    sapiens.stop(); os._exit(0)
 def make(port=8765): return http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(H, directory=str(ROOT)))
 if __name__ == '__main__':
     s = make(int(sys.argv[1]) if len(sys.argv) > 1 else 8765); print(f'Tri Fit: http://127.0.0.1:{s.server_port}/   slow check: {"ready" if sapiens.ready else "not installed, run mac/setup.sh"}', flush=True)
+    if '--with-app' in sys.argv: threading.Thread(target=with_app, daemon=True).start()
     try: s.serve_forever()
     except KeyboardInterrupt: pass
     finally: sapiens.stop()

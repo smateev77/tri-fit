@@ -181,8 +181,13 @@ also differ in cadence, toe angle and camera spot, and the 48 mm figure was itse
     python tests/test_front.py                              # front view
     python tests/test_profile.py                            # opening and saving a rider's file
     python3 tests/test_server.py                            # the Mac helper, without the model
+    python3 tests/test_safari.py                            # the joint finder in this Mac's own Safari engine
 
 ## Releasing
+
+Phone app: the page itself, added to the Home Screen (iPhone: Share, Add to Home Screen; Android: the install button). `shared.js` holds
+what both pages need for that. Safari hangs with more than one CPU thread, so it gets one: about 0.12 s a picture on an M-series Mac.
+Mac app: `mac/build_app.sh` puts "Tri Fit.app" with its own copy of the page into ~/Applications. Run it again after each release.
 
 Raise `V` in `sw.js` with each release. If the model or runtime files change, raise `BIG` too, or returning visitors keep
 the old ones. `_headers` is for Cloudflare Pages; on GitHub Pages the service worker sets the same headers.

@@ -46,12 +46,12 @@ function progress(t, part, text) { $('busyT').textContent = t; $('barI').style.w
 /* The Mac helper has a much stronger outline model. It is looked for only when the page is served from this computer. */
 async function helper() { mac = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && await fetch('sapiens').then(r => r.json()).then(j => !!j.outline).catch(() => false); }
 async function load() {
-  await helper(); const want = Object.keys(FILES).filter(k => !net[k] && !(mac && k === 'seg')), all = want.reduce((s, k) => s + FILES[k][1], 0); let n = 0; if (!want.length) return;
-  ort.env.wasm.wasmPaths = new URL('vendor/', document.baseURI).href; ort.env.wasm.proxy = true; ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1;
+  await helper(); const want = Object.keys(FILES).filter(k => !net[k] && !(mac && k === 'seg')), all = want.reduce((s, k) => s + FILES[k][1], Shared.RUNTIME[1]); let n = 0; if (!want.length) return;
+  const tell = q => progress('Loading the models', q / all * .9, `${(q / 1e6).toFixed(0)} of ${(all / 1e6).toFixed(0)} MB. Only needed the first time.`); ort.env.wasm.wasmBinary ||= await Shared.grab(...Shared.RUNTIME, tell); n = Shared.RUNTIME[1];
+  ort.env.wasm.wasmPaths = new URL('vendor/', document.baseURI).href; ort.env.wasm.proxy = true; ort.env.wasm.numThreads = Shared.threads();
   for (const k of want) {
-    const r = await fetch(FILES[k][0]); if (!r.ok) throw new Error('download'); const rd = r.body.getReader(), parts = [];
-    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; progress('Loading the models', n / all * .9, `${(n / 1e6).toFixed(0)} of ${(all / 1e6).toFixed(0)} MB. Only needed the first time.`); }
-    net[k] = await ort.InferenceSession.create(new Uint8Array(await new Blob(parts).arrayBuffer()), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+    const was = n, b = await Shared.grab(...FILES[k], q => tell(was + q)); n = was + FILES[k][1];
+    net[k] = await ort.InferenceSession.create(b, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
   }
 }
 const canvas = (w, h) => { const c = el('canvas', { width: w, height: h }); return c.getContext('2d', { willReadFrequently: true }); };
@@ -167,7 +167,7 @@ $('race').onsubmit = e => e.preventDefault(); $('lowR').oninput = drawRace; for 
 function fillAgainst() { const k = $('against').value; $('against').replaceChildren(new Option('Nothing', ''), ...saved.map(s => new Option(`${new Date(s.date).toLocaleDateString()} ${s.note || s.name}`, s.id))); $('against').value = saved.some(s => String(s.id) === k) ? k : ''; }
 $('save').onclick = () => { const s = { id: S.id ||= Date.now(), date: S.date, name: S.name, note: S.note, dist: S.dist, mac: S.mac, tyre: S.tyre, helmet: S.helmet, kg: S.kg, m: S.m, cda: S.d.mid }; saved = [s, ...saved.filter(q => q.id !== s.id)].slice(0, 60); unsaved = !store.set('front', saved); $('saved').textContent = !unsaved ? 'Saved on this device. Change one thing, film again and compare.' : 'This browser would not save it. Download the data instead.'; hist(); fillAgainst(); };
 function hist() { $('hist').replaceChildren(...saved.map(s => el('li', {}, el('span', { textContent: `${new Date(s.date).toLocaleDateString()} ${s.note || s.name}: ${m2(s.m.area)} outline, drag area about ${s.cda.toFixed(2)} m²` }), el('button', { type: 'button', textContent: 'Delete', onclick: () => { saved = saved.filter(q => q !== s); store.set('front', saved); hist(); $('history').hidden = !saved.length; } })))); }
-const give = (b, n) => { const u = URL.createObjectURL(b); el('a', { href: u, download: n }).click(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
+const give = Shared.give;
 $('json').onclick = () => give(new Blob([JSON.stringify({ date: new Date(S.date).toISOString(), note: S.note, setup: { distance_m: S.dist, tyre: S.tyre, kg: S.kg, helmet: S.helmet }, measures: S.m, drag: S.d }, null, 1)], { type: 'application/json' }), 'trifit_front.json'); $('pic').onclick = () => mk.toBlob(b => give(b, 'trifit_front.png'));
 $('again').onclick = () => { if (unsaved && !$('again').dataset.sure) { $('again').dataset.sure = 1; $('again').textContent = 'Not saved. Leave it?'; return; } home(); }; addEventListener('resize', () => { drawRef(); if (S?.m && !$('review').hidden) draw(); });
 const go = s => { show(s); for (const b of $('steps').children) b.dataset.step === s ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); if (s === 'review') draw(); scrollTo(0, 0); };

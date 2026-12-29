@@ -10,6 +10,7 @@
 <meta name="theme-color" media="(prefers-color-scheme:light)" content="#ffffff"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#10171d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="Tri Fit">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -26,7 +27,10 @@
     <p class="pro"><button id="openPro" class="link">Open a saved profile</button><button id="newPro" class="link">Create a profile</button><input type="file" id="proFile" accept=".json,application/json" hidden></p>
     <p class="small" id="proSay" aria-live="polite"></p>
     <p class="small" id="fileErr" role="alert"></p>
-    <p class="small">Your video stays on this device. Free, no account. The first use downloads about 32 MB, then it works offline.</p>
+    <p class="small">Your video stays on this device. Free, no account. The first use downloads about 43 MB, then it works offline.</p>
+    <div id="getApp" hidden><button type="button" class="any" hidden>Install Tri Fit as an app</button>
+      <details class="ios" hidden><summary>Put Tri Fit on your iPhone or iPad</summary><ol><li>Open this page in Safari and tap Share. You may find it behind the ••• button.</li><li>Tap Add to Home Screen, then Add.</li><li>Open Tri Fit from its new icon.</li></ol>
+      <p class="small">The app keeps its own list of fits. If you already saved some here, press "Save profile to a file" first and open that file in the app.</p></details></div>
   </div>
   <canvas id="hero" width="1280" height="980" role="img" aria-label="Drawing of a rider seen from the side, with the measured joints marked"></canvas>
 </section>
@@ -205,6 +209,7 @@
   <p><b>A guide, not a diagnosis.</b> Pain, numbness or an injury needs a physiotherapist or a fitter who can see you in person. A side-on video cannot show knee tracking, for which there is a <a href="front.html">front view</a>, nor leg-length differences or cleat angle.</p>
   <p>Pose model: RTMPose by OpenMMLab (Apache 2.0), run with ONNX Runtime Web (MIT). <a href="NOTICE.txt">Licences and sources</a></p>
 </footer>
+<script src="shared.js"></script>
 <script src="core.js"></script>
 <script src="vendor/ort.wasm.min.js" defer></script>
 <script src="app.js" defer></script>
