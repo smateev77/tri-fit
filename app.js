@@ -12,7 +12,8 @@ const KNEE = { hard: [30, 40], easy: [33, 43] };
    clips, so those ranges are shifted. The knee is not: hand-placed points agree better with the unshifted range. */
 const TT_KNEE = [32, 38], TT_RANGES = { knee_flexion: [104, 116], hip_closed: [49, 59], hip_open: [77, 97], back_angle: [16, 26], shoulder_angle: [83, 93], arm_angle: [82, 112] };
 const EXTRA = { road: { back_angle: [30, 45] }, comfort: { back_angle: [50, 60] }, tt: TT_RANGES, other: {} };
-/* The rider's own earlier fits. The file is private and only looked for on this computer, never on a public site. */
+/* The rider's own profile and earlier fits. The files are private and only looked for on this computer, never on a public site. */
+if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname) && !localStorage.getItem('trifit.profile') && !localStorage.getItem('trifit.history')) fetch('my-profile.json').then(r => r.ok ? r.json() : null).then(j => { if (!j || S || history.length || rec || cam) return; Object.entries(F.readProfile(j)).forEach(([k, v]) => v && store.set(k, v)); location.reload(); }).catch(() => {});
 let mine = []; if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) fetch('my-fits.json').then(r => r.ok ? r.json() : []).then(j => { if (store.get('profile', null)?.name) return; mine = j; if (S) fillAgainst(); drawMine(); }).catch(() => {});
 let S = null;             // current session: {track,size,frames,example,marks,...}
 let session = null, stop = false, box0 = null, url = null, sel = 'Hip', tab = 0, history = [], adj = {}, sim = null, slow = 0;
@@ -132,7 +133,8 @@ function begin(s) {
   S = { ...s, nth: 0, side: null, level: null, bb: null, pd: null, bbOn: false, whole: false, guide: null, guided: null, edits: [], reviewed: false, src: 'auto', tracks: { auto: s.track }, vals: null, stick: null, slow: null, date: Date.now() }; cache.clear(); tab = 0; sel = 'Hip';
   if ($('setupErr')) $('setupErr').textContent = '';
   try { pickFrames(); } catch (err) { show('setup'); return alertLine('Fewer than three clear pedal strokes in this piece. Pick a part where you pedal steadily, or draw a box around the rider.'); }
-  adj = {}; $('keep').checked = true; buildSliders(); fillAgainst(); $('save').hidden = !!S.example; $('again').textContent = S.example ? 'Use my own video' : 'New video'; $('again').className = S.example ? 'main' : ''; delete $('again').dataset.sure; $('saved').textContent = ''; unsaved = !S.example; go(S.example ? 'result' : 'review');
+  adj = {}; $('keep').checked = true; buildSliders(); fillAgainst(); $('against').value = !S.example && [...history, ...mine].filter(h => h.id < S.date && (!h.bike || h.bike === S.bike)).sort((a, b) => b.id - a.id)[0]?.id || '';     // the last fit on this kind of bike
+  $('save').hidden = !!S.example; $('again').textContent = S.example ? 'Use my own video' : 'New video'; $('again').className = S.example ? 'main' : ''; delete $('again').dataset.sure; $('saved').textContent = ''; unsaved = !S.example; go(S.example ? 'result' : 'review');
 }
 const level = () => S.level ? Math.atan2(S.level[0][1] - S.level[1][1], S.level[1][0] - S.level[0][0]) * 180 / Math.PI : 0;
 function compute(withMarks = true) {
@@ -377,11 +379,32 @@ $('pic').onclick = async () => { const b = view(), W = 800, k = W / b.w, H = Mat
   const m = S.r.metrics; x.font = '24px system-ui,sans-serif'; x.fillText(`Knee ${Math.round(m.knee_extension.value)}° to ${Math.round(m.knee_flexion.value)}°   Hip ${Math.round(m.hip_closed.value)}° to ${Math.round(m.hip_open.value)}°   Back ${Math.round(m.back_angle.value)}°   Shoulder ${Math.round(m.shoulder_angle.value)}°   Elbow ${Math.round(m.arm_angle.value)}°   ${Math.round(S.r.cadence)} rpm`, 12, c.height - 20); c.toBlob(q => save(q, fname() + '.png'), 'image/png'); };
 $('print').onclick = () => print(); $('again').onclick = () => { if (unsaved && !$('again').dataset.sure) { $('again').dataset.sure = 1; $('again').textContent = 'Not saved. Leave it?'; return; } home(); };
 /* ---------- a rider's file ---------- */
-function drawWho() { const p = store.get('profile', null) || {}; $('proForm').hidden = true; $('who').hidden = !p.name; $('newPro').hidden = !!p.name; $('whoName').textContent = p.name || ''; $('facts').replaceChildren(...(p.facts || []).flatMap(([a, b]) => [el('dt', a), el('dd', b)])); $('next').textContent = p.next || ''; }
+function drawWho() { const p = store.get('profile', null) || {}; $('proForm').hidden = true; $('who').hidden = !p.name; $('newPro').hidden = !!p.name; $('whoName').textContent = p.name || ''; $('whoPic').replaceChildren(Me.avatar(p)); $('facts').replaceChildren(...(p.facts || []).flatMap(([a, b]) => [el('dt', a), el('dd', b)])); Me.chip(p); greet(p); }
+/* The start page of someone with a history: their name, their last fit and their own position, drawn from the saved angles in their colours. */
+const PLAINTEXT = [$('hello').textContent, $('lead').textContent, $('hero').getAttribute('aria-label')], day = h => { const d = new Date(h.id); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }); };
+function ago(id) { const at = d => { const q = new Date(d); return Date.UTC(q.getFullYear(), q.getMonth(), q.getDate()); }, n = Math.round((at(Date.now()) - at(id)) / 864e5); return n < 1 ? 'today' : n < 2 ? 'yesterday' : n < 60 ? `${n} days ago` : `${Math.round(n / 30.4)} months ago`; }
+let nth = 0, rider = null;
+function greet(p) { const n = history.length, h = history[0], name = Me.first(p); nth = 0;
+  $('hello').textContent = n ? `Welcome back${name ? ', ' + name : ''}` : name ? `Hello ${name}, let’s check your position` : PLAINTEXT[0];
+  $('lead').textContent = n ? `Your last session was ${ago(h.id)}${h.note ? `: ${h.note}` : ''}. ${n > 1 ? `You have ${n} sessions here, and a new clip is compared with the last one.` : 'A new clip is compared with it.'}` : PLAINTEXT[1];
+  $('next').textContent = p.next || (h?.advice ? 'Advice from last time: ' + h.advice : ''); pose(p); }
+function pose(p = store.get('profile', null)) { const h = history[nth], n = history.length; $('then').hidden = !h; $('older').disabled = nth >= n - 1; $('newer').disabled = nth < 1; $('older').hidden = $('newer').hidden = n < 2;
+  const s = h ? F.synth({ ...F.figure(h.metrics), noise: 0, seconds: 1, rpm: 60, rate: 30 }) : demo; rider = { P: s.track.P, sc: { ...s.bike, look: Me.look(p) } };
+  if (h) { const m = k => Math.round(h.metrics[k]) + '°'; $('thenT').textContent = `You on ${day(h)}${h.note ? `: ${h.note}` : ''}`; $('thenA').textContent = `Knee ${m('knee_extension')}, tightest hip ${m('hip_closed')}, back ${m('back_angle')}, shoulder ${m('shoulder_angle')}`; }
+  $('hero').setAttribute('aria-label', h ? `Drawing of you in your position on ${day(h)}` : PLAINTEXT[2]); heroDraw(rider.P[hf % 30], rider.sc); }
+$('older').onclick = () => { nth = Math.min(history.length - 1, nth + 1); pose(); }; $('newer').onclick = () => { nth = Math.max(0, nth - 1); pose(); };
+$('me').onclick = e => { e.preventDefault(); if ($('start').hidden) location.reload(); else $('history').scrollIntoView({ behavior: 'smooth' }); };
+/* choosing the avatar's colours or a photo */
+let draft = {};
+function drawLook() { $('lookFace').replaceChildren(Me.avatar(draft)); const x = $('lookPic').getContext('2d'); x.clearRect(0, 0, 1280, 980); drawBike(x, demo.track.P[11], { ...demo.bike, clear: true, look: draft.look }); $('noPhoto').hidden = !draft.photo; }
+function lookForm(p) { draft = { look: Me.look(p), photo: p.photo }; $('photoSay').textContent = $('photoSay').dataset.say ||= $('photoSay').textContent; $('lidShape').value = draft.look.shape;
+  $('paints').replaceChildren(...Object.entries(Me.CHOICES).map(([k, [name, set]]) => { const d = el('div', null, 'paint'); d.setAttribute('role', 'radiogroup'); d.setAttribute('aria-label', name); d.append(el('b', name), ...Object.entries(set).map(([c, say]) => { const i = el('input'); i.type = 'radio'; i.className = 'dab'; i.name = 'look-' + k; i.value = c; i.title = say; i.setAttribute('aria-label', say); i.style.backgroundColor = c; i.checked = draft.look[k] === c; i.onchange = () => { draft.look[k] = c; drawLook(); }; return i; })); return d; })); drawLook(); }
+$('lidShape').onchange = () => { draft.look.shape = $('lidShape').value; drawLook(); }; $('noPhoto').onclick = () => { draft.photo = undefined; drawLook(); $('lidShape').focus(); };
+$('photo').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { draft.photo = await Me.shrink(f); $('photoSay').textContent = $('photoSay').dataset.say; } catch { $('photoSay').textContent = 'This browser can’t open that picture. Try a JPEG or PNG.'; } drawLook(); };
 const factRow = (a = '', b = '') => { const d = el('div', null, 'fact'), q = [[a, 'What, for example Saddle height', 160], [b, 'Value, for example 74.5 cm', 160]].map(([v, h, n]) => { const i = el('input'); i.value = v; i.placeholder = h; i.maxLength = n; i.setAttribute('aria-label', h); return i; }); d.append(...q); return d; };
-function editPro() { const p = store.get('profile', null) || {}; $('history').hidden = false; $('who').hidden = true; $('proForm').hidden = false; $('proName').value = p.name || ''; $('proNext').value = p.next || ''; $('proRows').replaceChildren(...(p.name ? p.facts || [] : [['Bike', ''], ['Saddle height', ''], ['Elbow pads', ''], ['Cranks', '']]).map(f => factRow(...f))); $('proName').focus(); }
+function editPro() { const p = store.get('profile', null) || {}; $('history').hidden = false; $('who').hidden = true; $('proForm').hidden = false; $('proName').value = p.name || ''; $('proNext').value = p.next || ''; $('proRows').replaceChildren(...(p.name ? p.facts || [] : [['Bike', ''], ['Saddle height', ''], ['Elbow pads', ''], ['Cranks', '']]).map(f => factRow(...f))); lookForm(p); $('proName').focus(); }
 $('editPro').onclick = $('newPro').onclick = editPro; $('addRow').onclick = () => { const d = factRow(); $('proRows').append(d); d.firstChild.focus(); }; $('proCancel').onclick = home;
-$('proForm').onsubmit = e => { e.preventDefault(); const name = $('proName').value.trim(); if (!name) return; const facts = [...$('proRows').children].map(d => [...d.children].map(i => i.value.trim())).filter(f => f[0] && f[1]); if (!store.set('profile', { name, facts, next: $('proNext').value.trim() })) return void ($('proSay').textContent = 'This browser would not store it.'); mine = []; drawMine(); home(); $('history').scrollIntoView(); };
+$('proForm').onsubmit = e => { e.preventDefault(); const name = $('proName').value.trim(); if (!name) return; const facts = [...$('proRows').children].map(d => [...d.children].map(i => i.value.trim())).filter(f => f[0] && f[1]); if (!store.set('profile', { name, facts, next: $('proNext').value.trim(), look: draft.look, photo: draft.photo })) return void ($('proSay').textContent = 'This browser would not store it.'); mine = []; drawMine(); home(); };
 $('savePro').onclick = () => { const p = store.get('profile', null) || {}; save(new Blob([JSON.stringify({ app: 'tri-fit-profile', version: 1, ...p, prefs: store.get('prefs', {}), frontPrefs: store.get('frontPrefs', {}), frontCd: store.get('frontCd', null), history, front: store.get('front', []) }, null, 1)], { type: 'application/json' }), `tri-fit-profile${p.name ? '-' + p.name.replace(/[^\p{L}\p{N}]+/gu, '-') : ''}.json`); };
 $('openPro').onclick = () => $('proFile').click();
 $('proFile').onchange = async e => {
@@ -441,7 +464,7 @@ function drawPlan() {
 
 /* ---------- drawn rider: front page and example ---------- */
 function drawBike(x, P, sc) {
-  const [bx, by] = sc.bb, u = sc.px, f = sc.face, W = x.canvas.width, H = x.canvas.height, p = n => P[F.KP.indexOf(n)], X = a => bx + f * a * u, Y = a => by - a * u;
+  const L = { ...Me.PLAIN, ...sc.look }, [bx, by] = sc.bb, u = sc.px, f = sc.face, W = x.canvas.width, H = x.canvas.height, p = n => P[F.KP.indexOf(n)], X = a => bx + f * a * u, Y = a => by - a * u;
   if (!sc.clear) { x.fillStyle = '#d9edf7'; x.fillRect(0, 0, W, H); } x.fillStyle = '#e6c79a'; x.fillRect(0, Y(-.29), W, H); x.fillStyle = '#d3202f'; x.fillRect(0, Y(-.29) + 26, W, 8);
   x.lineCap = x.lineJoin = 'round'; const line = (c, w, ...q) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); q.forEach((a, i) => x[i ? 'lineTo' : 'moveTo'](...a)); x.stroke(); }, far = '#6e8794';
   const limb = (a, b, w, c) => line(c, w, p(a), p(b));
@@ -449,18 +472,20 @@ function drawBike(x, P, sc) {
   const A = p('RAnkle'), B = p('LAnkle'), ped = q => [q[0] + f * .06 * u, q[1] + .1 * u];
   limb('LHip', 'LKnee', 62, far); limb('LKnee', 'LAnkle', 42, far); line(far, 30, p('LHeel'), p('LBigToe')); line('#40505a', 14, [bx, by], ped(B));
   const st = [X(sc.seat[0]), Y(sc.seat[1] - .1)], hd = [X(.44), Y(.56)];
-  line('#0069a8', 24, [bx, by], [X(.42), Y(.46)], [X(-.14), Y(.5)], [bx, by], [X(-.41), Y(.055)], [X(-.14), Y(.5)]); line('#0069a8', 17, hd, [X(.6), Y(.055)]); line('#1c262d', 13, [X(-.13), Y(.45)], st); line('#1c262d', 20, [st[0] - f * 46, st[1] - 4], [st[0] + f * 62, st[1]]); line('#1c262d', 13, hd, [p('RElbow')[0] - f * 10, p('RElbow')[1] + 26], [p('RWrist')[0] + f * 45, p('RWrist')[1] + 20]);
+  line(L.bike, 24, [bx, by], [X(.42), Y(.46)], [X(-.14), Y(.5)], [bx, by], [X(-.41), Y(.055)], [X(-.14), Y(.5)]); line(L.bike, 17, hd, [X(.6), Y(.055)]); line('#1c262d', 13, [X(-.13), Y(.45)], st); line('#1c262d', 20, [st[0] - f * 46, st[1] - 4], [st[0] + f * 62, st[1]]); line('#1c262d', 13, hd, [p('RElbow')[0] - f * 10, p('RElbow')[1] + 26], [p('RWrist')[0] + f * 45, p('RWrist')[1] + 20]);
   x.beginPath(); x.arc(bx, by, .1 * u, 0, 7); x.lineWidth = 9; x.strokeStyle = '#40505a'; x.stroke(); line('#40505a', 16, [bx, by], ped(A));
-  const S0 = p('RShoulder'), H0 = p('RHip'); line('#d3202f', 104, [S0[0] - f * 14, S0[1] + 16], [H0[0] + f * 8, H0[1] - 4]);
-  const h = p('Head'); limb('RShoulder', 'Head', 44, '#d8a07a'); x.fillStyle = '#d8a07a'; x.beginPath(); x.arc(h[0] + f * 6, h[1] + 8, 42, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.ellipse(h[0] - f * 12, h[1] - 14, 66, 36, f * -.25, 0, 7); x.fill();
-  limb('RHip', 'RKnee', 76, '#1c262d'); limb('RKnee', 'RAnkle', 46, '#d8a07a'); line('#fff', 32, p('RHeel'), p('RBigToe')); limb('RShoulder', 'RElbow', 44, '#b01824'); limb('RElbow', 'RWrist', 32, '#d8a07a');
+  const S0 = p('RShoulder'), H0 = p('RHip'); line(L.kit, 104, [S0[0] - f * 14, S0[1] + 16], [H0[0] + f * 8, H0[1] - 4]);
+  const h = p('Head'); limb('RShoulder', 'Head', 44, L.skin); x.fillStyle = L.skin; x.beginPath(); x.arc(h[0] + f * 6, h[1] + 8, 42, 0, 7); x.fill(); x.fillStyle = L.lid; x.beginPath();
+  if (L.shape === 'tt') { const c = (...q) => x.bezierCurveTo(...q.map((v, i) => i % 2 ? h[1] + v : h[0] + f * v)); x.moveTo(h[0] + f * 54, h[1] + 4); c(54, -40, 10, -64, -34, -48); c(-76, -34, -116, 2, -136, 34); c(-92, 34, -44, 28, -20, 14); c(6, 2, 30, 2, 54, 4); x.fill(); line('#1c262d', 20, [h[0] + f * 20, h[1] + 10], [h[0] + f * 44, h[1] + 10]); }
+  else { x.ellipse(h[0] - f * 12, h[1] - 14, 66, 36, f * -.25, 0, 7); x.fill(); }
+  limb('RHip', 'RKnee', 76, '#1c262d'); limb('RKnee', 'RAnkle', 46, L.skin); line('#fff', 32, p('RHeel'), p('RBigToe')); limb('RShoulder', 'RElbow', 44, Me.shade(L.kit, .84)); limb('RElbow', 'RWrist', 32, L.skin);
 }
 function heroDraw(P, sc, r, i) { const c = $('hero'), x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); drawBike(x, P, { ...sc, clear: true }); const q = n => P[F.KP.indexOf('R' + n)];
   x.lineWidth = 6; x.strokeStyle = '#ffd94a'; for (const ch of [['Shoulder', 'Hip', 'Knee', 'Ankle'], ['Shoulder', 'Elbow', 'Wrist']]) { x.beginPath(); ch.forEach((j, k) => x[k ? 'lineTo' : 'moveTo'](...q(j))); x.stroke(); }
   for (const j of F.MOVABLE) { x.beginPath(); x.arc(...q(j), 13, 0, 7); x.fillStyle = '#ff3b47'; x.fill(); x.lineWidth = 4; x.strokeStyle = '#fff'; x.stroke(); }
   const k = q('Knee'), a = Math.round(180 - F.angle(q('Hip'), k, q('Ankle'))) + '°'; x.font = '700 46px system-ui,sans-serif'; const w = x.measureText(a).width; x.fillStyle = '#111a20'; x.beginPath(); x.roundRect(k[0] + 30, k[1] - 38, w + 28, 62, 12); x.fill(); x.fillStyle = '#fff'; x.fillText(a, k[0] + 44, k[1] + 9); }
 const demo = F.synth({ noise: 0, seconds: 4, rpm: 60, rate: 30 }); let hf = 0;
-(function tick() { if (!$('start').hidden && !document.hidden) { heroDraw(demo.track.P[hf % 30], demo.bike); hf++; } if (!matchMedia('(prefers-reduced-motion:reduce)').matches) setTimeout(() => requestAnimationFrame(tick), 60); })();
+(function tick() { if (rider && !$('start').hidden && !document.hidden) { heroDraw(rider.P[hf % 30], rider.sc); hf++; } if (!matchMedia('(prefers-reduced-motion:reduce)').matches) setTimeout(() => requestAnimationFrame(tick), 60); })();
 $('example').onclick = () => { const e = F.synth({ noise: 1.2 }); begin({ track: e.track, size: e.size, frames: null, example: true, scene: e.bike, name: 'Example', note: '', bike: 'tt', effort: 'hard', crank: 170 }); };
 
 /* ---------- stickers: how to place them ---------- */
@@ -503,7 +528,7 @@ function film() {
 history = store.get('history', []); if (!Array.isArray(history)) history = [];
 const pf = store.get('prefs', {}); $('crank').replaceChildren(...cranks().map(c => new Option(c + ' mm', c))); $('crank').value = 170;
 for (const k of ['bike', 'effort', 'len', 'crank']) if (pf[k]) $(k).value = pf[k];
-home(); Shared.offer($('getApp')); if (history.length) Shared.keep();
+home(); if (location.hash === '#history' && !$('history').hidden) $('history').scrollIntoView(); Shared.offer($('getApp')); if (history.length) Shared.keep();
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 self.__app = { get S() { return S; }, get V() { return V; }, F };     // for the automated checks
 })();

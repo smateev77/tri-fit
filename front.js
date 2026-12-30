@@ -176,6 +176,7 @@ let unsaved = false; addEventListener('beforeunload', e => { if (unsaved) e.prev
 function home() { unsaved = false; S = null; show('start', 'film', ...(saved.length ? ['history'] : [])); scrollTo(0, 0); }
 
 const pf = store.get('frontPrefs', {}); for (const k of ['dist', 'tyre', 'kg', 'helmet', 'watts', 'gear', 'km']) if (pf[k]) $(k).value = pf[k]; const own = store.get('frontCd', null); if (own) $('known').placeholder = 'using your saved value';
+{ const p = Me.read(), l = p.look && Me.look(p); Me.chip(p); if (l) { $('heroF').style.setProperty('--blue', l.kit); $('heroF').querySelector('.h').style.fill = l.lid; } }     // the drawn rider wears the user's colours
 hist(); home(); if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 self.__front = { get S() { return S; }, F, net, load, pose, around, whole, look };                 // for the automated checks
 })();

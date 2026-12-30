@@ -16,13 +16,14 @@
 <body>
 <header>
   <a href="./" class="brand"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M8 9 18 12 15 21 23 25" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="9" r="3"/><circle cx="18" cy="12" r="3"/><circle cx="15" cy="21" r="3"/><circle cx="23" cy="25" r="3"/></svg>Tri Fit</a>
-  <nav class="views" aria-label="View"><a href="./" aria-current="page">Side view</a><a href="front.html">Front view</a></nav>
+  <nav class="views" aria-label="View"><a href="./" aria-current="page">Side view</a><a href="front.html">Front view</a></nav><a id="me" href="./#history" hidden></a>
 </header>
 <main>
 <section id="start">
   <div class="lead">
-    <h1>Check your aero position from one side-on video</h1>
-    <p>Film 15 seconds on the trainer. Tri Fit finds your joints, measures your angles and lets you try a saddle, elbow-pad or crank change on screen before you touch the bike.</p>
+    <h1 id="hello">Check your aero position from one side-on video</h1>
+    <p id="lead">Film 15 seconds on the trainer. Tri Fit finds your joints, measures your angles and lets you try a saddle, elbow-pad or crank change on screen before you touch the bike.</p>
+    <p id="next"></p>
     <div class="row"><label class="btn main" for="file">Choose a video</label><input type="file" id="file" accept="video/*,.mov,.mp4,.m4v,.webm"><button id="recBtn">Record a video</button><input type="file" id="shoot" accept="video/*" capture="environment" hidden><button id="example">See an example</button></div>
     <p class="pro"><button id="openPro" class="link">Open a saved profile</button><button id="newPro" class="link">Create a profile</button><input type="file" id="proFile" accept=".json,application/json" hidden></p>
     <p class="small" id="proSay" aria-live="polite"></p>
@@ -32,15 +33,21 @@
       <details class="ios" hidden><summary>Put Tri Fit on your iPhone or iPad</summary><ol><li>Open this page in Safari and tap Share. You may find it behind the ••• button.</li><li>Tap Add to Home Screen, then Add.</li><li>Open Tri Fit from its new icon.</li></ol>
       <p class="small">The app keeps its own list of fits. If you already saved some here, press "Save profile to a file" first and open that file in the app.</p></details></div>
   </div>
-  <canvas id="hero" width="1280" height="980" role="img" aria-label="Drawing of a rider seen from the side, with the measured joints marked"></canvas>
+  <figure id="figure"><canvas id="hero" width="1280" height="980" role="img" aria-label="Drawing of a rider seen from the side, with the measured joints marked"></canvas>
+    <figcaption id="then" hidden><button type="button" id="older" aria-label="Earlier session">‹</button><div aria-live="polite"><b id="thenT"></b><span id="thenA"></span></div><button type="button" id="newer" aria-label="Later session">›</button></figcaption></figure>
 </section>
-<section id="history" hidden><div id="who" hidden><h2 id="whoName"></h2><dl id="facts"></dl><p id="next"></p><p><button id="editPro">Edit profile</button></p></div>
+<section id="history" hidden><div id="who" hidden><div id="whoPic"></div><div><h2 id="whoName"></h2><dl id="facts"></dl><p><button id="editPro">Edit profile</button></p></div></div>
   <form id="proForm" hidden><h2>Your profile</h2>
     <label>Name<input id="proName" maxlength="60" required></label>
+    <fieldset id="looks"><legend>Your avatar</legend><div id="lookNow"><div id="lookFace"></div><canvas id="lookPic" width="1280" height="980" role="img" aria-label="Your rider in the colours you picked"></canvas></div>
+      <div id="paints"></div>
+      <label>Helmet shape<select id="lidShape"><option value="road">Road</option><option value="tt">Time trial</option></select></label>
+      <div class="row"><label class="btn" for="photo">Use a photo of me</label><input type="file" id="photo" class="sr" accept="image/*"><button type="button" id="noPhoto" hidden>Remove the photo</button></div>
+      <p class="small" id="photoSay" role="status">The photo stays on this device. It is also in the profile file if you save one.</p></fieldset>
     <div id="proRows"></div><p><button type="button" id="addRow">Add a line</button></p>
     <label>What to do next<textarea id="proNext" rows="3" maxlength="600"></textarea></label>
     <div class="row"><button class="main">Save profile</button><button type="button" id="proCancel">Cancel</button></div></form>
-  <h2>Saved on this device</h2><ul id="hist"></ul><p class="row"><button id="allHist" hidden></button><button id="savePro">Save profile to a file</button></p><p class="small">Angles and notes only, never the video. Clearing your browser data deletes them.</p></section>
+  <h2>Your sessions</h2><ul id="hist"></ul><p class="row"><button id="allHist" hidden></button><button id="savePro">Save profile to a file</button></p><p class="small">Angles and notes only, never the video. Clearing your browser data deletes them.</p></section>
 <section id="mineBox" hidden><h2>Your earlier fits</h2><p>From your own videos. Pick one under "Compare with" after you analyse a new clip. This list is only on this computer.</p>
   <table id="mine"><thead><tr><th>Date</th><th>Knee, longest</th><th>Tightest hip</th><th>Back</th><th>Shoulder</th><th>Advice then</th></tr></thead><tbody></tbody></table></section>
 <section id="film">
@@ -209,6 +216,7 @@
   <p><b>A guide, not a diagnosis.</b> Pain, numbness or an injury needs a physiotherapist or a fitter who can see you in person. A side-on video cannot show knee tracking, for which there is a <a href="front.html">front view</a>, nor leg-length differences or cleat angle.</p>
   <p>Pose model: RTMPose by OpenMMLab (Apache 2.0), run with ONNX Runtime Web (MIT). <a href="NOTICE.txt">Licences and sources</a></p>
 </footer>
+<script src="me.js"></script>
 <script src="shared.js"></script>
 <script src="core.js"></script>
 <script src="vendor/ort.wasm.min.js" defer></script>

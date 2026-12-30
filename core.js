@@ -426,9 +426,9 @@ function findSticker(im, x, y, s) {
 }
 
 /* A rider with known angles: the built-in example and the test of the maths. face -1 mirrors it. */
-function synth({ rate = 30, rpm = 88, seconds = 10, face = 1, noise = .8, w = 1280, h = 980, seed = 7, back = 24, shoulder = 86, arm = 100, seat = [-.17, .74], crank = .17 } = {}) {
+function synth({ rate = 30, rpm = 88, seconds = 10, face = 1, noise = .8, w = 1280, h = 980, seed = 7, back = 24, shoulder = 86, arm = 100, seat = [-.17, .74], crank = .17, legs = 1, px = 560 } = {}) {
   let q = seed; const rnd = () => { q = (q * 16807) % 2147483647; return q / 2147483647; }, g = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.7 * noise;
-  const T = .43, L = .425, C = crank, px = 560, bb = [w * .48, h * .72], t = [], P = [], CF = [], truth = { back_angle: back, shoulder_angle: shoulder, arm_angle: arm };
+  const T = .43 * legs, L = .425 * legs, C = crank, bb = [w * .48, h * .72], t = [], P = [], CF = [], truth = { back_angle: back, shoulder_angle: shoulder, arm_angle: arm };
   const ray = (o, a, l) => [o[0] + l * Math.cos(a * Math.PI / 180), o[1] + l * Math.sin(a * Math.PI / 180)];
   const leg = th => { const an = [C * Math.sin(th) - .03, C * Math.cos(th) + .09], dx = an[0] - seat[0], dy = an[1] - seat[1], d = Math.hypot(dx, dy);
     const a = Math.acos((T * T + d * d - L * L) / (2 * T * d)), b = Math.atan2(dy, dx) + a; return { an, d, k: [seat[0] + T * Math.cos(b), seat[1] + T * Math.sin(b)] }; };
@@ -449,6 +449,19 @@ function synth({ rate = 30, rpm = 88, seconds = 10, face = 1, noise = .8, w = 12
   }
   return { track: { t, P, C: CF }, truth, size: { w, h }, bike: { bb, px, crank: C, face, seat } };
 }
+/* The drawn rider in the position of a saved session: seat place, leg length and crank are searched until knee and hip bend as they were measured.
+   Returns the settings for synth. */
+function figure(m) {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), back = clamp(m.back_angle, 0, 75), S = [.54 * Math.cos(back * Math.PI / 180), .54 * Math.sin(back * Math.PI / 180)], want = [m.knee_extension, m.knee_flexion, m.hip_closed, m.hip_open], lim = [[-.34, 0], [.58, .9], [.82, 1.2], [.13, .21]];
+  const miss = ([sx, sy, k, c]) => { const T = .43 * k, L = .425 * k, kn = [], hp = []; for (let a = 0; a < 6.28; a += .1) { const dx = c * Math.sin(a) - .03 - sx, dy = c * Math.cos(a) + .09 - sy, d = Math.hypot(dx, dy); if (d >= T + L) return 1e9;
+      const b = Math.atan2(dy, dx) + Math.acos((T * T + d * d - L * L) / (2 * T * d)); kn.push(180 - deg(Math.acos((T * T + L * L - d * d) / (2 * T * L)))); hp.push(deg(Math.acos((S[0] * Math.cos(b) + S[1] * Math.sin(b)) / .54))); }
+    const got = [Math.min(...kn), Math.max(...kn), Math.min(...hp), Math.max(...hp)]; return got.reduce((s, g, i) => s + (g - want[i]) ** 2, 0); };
+  let at = [-.17, .74, 1, .17], low = miss(at); for (let step = .05; step > .0004; step /= 2) for (let go = true, n = 0; go && n < 60; n++) { go = false;
+    for (const d of [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, .3], [0, 1, 1, 0], [1, 1, 0, 0], [1, -1, 0, 0], [1, 0, 1, 0], [1, 0, -1, 0], [0, 1, 2, 0], [0, 0, 1, .2], [0, 0, 1, -.2], [0, 1, 0, .3], [0, 1, 0, -.3], [1, 0, 0, .3], [1, 0, 0, -.3]]) for (const g of [step, -step]) { const q = at.map((v, i) => clamp(v + d[i] * g, ...lim[i])), e = miss(q); if (e < low - 1e-9) { at = q; low = e; go = true; } } }
+  const top = at[1] + S[1] + .22 * Math.sin((back + 22) * Math.PI / 180); return { back, shoulder: clamp(m.shoulder_angle, 40, 130), arm: clamp(m.arm_angle, 50, 175), seat: [at[0], at[1]], legs: at[2], crank: at[3], px: Math.min(560, 626 / top) };
+}
+const colours = l => { const o = {}; for (const k of ['skin', 'kit', 'lid', 'bike']) if (/^#[0-9a-f]{6}$/i.test(l?.[k])) o[k] = l[k]; if (['road', 'tt'].includes(l?.shape)) o.shape = l.shape; return o; };
+const picture = v => typeof v === 'string' && v.length < 9e4 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v) ? v : undefined;
 /* A rider's file: saved sessions and settings that move between devices. Anything unexpected is dropped; a wrong file throws. */
 const PREFS = { prefs: ['bike', 'effort', 'crank', 'len'], frontPrefs: ['dist', 'tyre', 'kg', 'helmet', 'watts', 'gear', 'km'] };
 function readProfile(j) {
@@ -456,8 +469,8 @@ function readProfile(j) {
   const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', list = v => Array.isArray(v) ? v.slice(0, 60) : [], ok = Number.isFinite, uniq = a => a.filter((h, i) => a.findIndex(q => q.id === h.id) === i);
   const rows = list(j.history).filter(h => h && ok(h.id) && h.metrics && NAMES.every(n => ok(h.metrics[n]))).map(h => ({ ...h, name: str(h.name, 80), note: str(h.note, 200), setup: str(h.setup, 300), advice: str(h.advice, 300), foot: Array.isArray(h.foot) && h.foot.length === 4 && h.foot.every(ok) ? h.foot : undefined, seat: h.seat && ok(h.seat.angle) ? h.seat : null }));
   const front = list(j.front).filter(s => s && ok(s.id) && ok(s.cda) && s.m && ok(s.m.area)), keep = k => Object.fromEntries(Object.entries(j[k] || {}).filter(([q, v]) => PREFS[k].includes(q) && ['string', 'number'].includes(typeof v)));
-  return { profile: { name: str(j.name, 60), facts: list(j.facts).filter(f => Array.isArray(f) && f.length === 2).map(f => f.map(v => str(String(v), 160))), next: str(j.next, 600) }, history: uniq(rows).sort((a, b) => b.id - a.id), front: uniq(front), prefs: keep('prefs'), frontPrefs: keep('frontPrefs'), frontCd: ok(j.frontCd?.cda) && ok(j.frontCd?.area) ? j.frontCd : null };
+  return { profile: { name: str(j.name, 60), facts: list(j.facts).filter(f => Array.isArray(f) && f.length === 2).map(f => f.map(v => str(String(v), 160))), next: str(j.next, 600), look: colours(j.look), photo: picture(j.photo) }, history: uniq(rows).sort((a, b) => b.id - a.id), front: uniq(front), prefs: keep('prefs'), frontPrefs: keep('frontPrefs'), frontCd: ok(j.frontCd?.cda) && ok(j.frontCd?.area) ? j.frontCd : null };
 }
-root.Fit = { readProfile, harmonic, improve, sameSide, sample, learnSticker, findSticker, coach, kneeAhead, impossible, AHEAD, posture, HOLD, used, kneePictures, kneeMarks, TRUST, foot, seat, keepMarks, useMarks, FOOT_REAL, SEAT_REAL, KP, JOINTS, MOVABLE, SEG, METRICS, NAMES, analyse, keyframes, verdict, checks, advice, synth, shiftAt, applyMarks, simulate, saddleFor, crankAdj, crankTable, plan, solve, STEPS, scaleFromCrank, twoLink, angle, pickSide, median, mean };
+root.Fit = { figure, readProfile, harmonic, improve, sameSide, sample, learnSticker, findSticker, coach, kneeAhead, impossible, AHEAD, posture, HOLD, used, kneePictures, kneeMarks, TRUST, foot, seat, keepMarks, useMarks, FOOT_REAL, SEAT_REAL, KP, JOINTS, MOVABLE, SEG, METRICS, NAMES, analyse, keyframes, verdict, checks, advice, synth, shiftAt, applyMarks, simulate, saddleFor, crankAdj, crankTable, plan, solve, STEPS, scaleFromCrank, twoLink, angle, pickSide, median, mean };
 if (typeof module !== 'undefined') module.exports = root.Fit;
 })(typeof self !== 'undefined' ? self : globalThis);

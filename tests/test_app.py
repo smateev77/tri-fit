@@ -5,6 +5,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 class H(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json'}
     def log_message(self, *a): pass
+    def do_GET(self):                            # nobody's own profile here
+        if not self.path.startswith('/my-profile.json'): return super().do_GET()
+        self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', '4'); self.end_headers(); self.wfile.write(b'null')
 def serve():
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=str(ROOT)))
     threading.Thread(target=s.serve_forever, daemon=True).start(); return f'http://127.0.0.1:{s.server_port}/'

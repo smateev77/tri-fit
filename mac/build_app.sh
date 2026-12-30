@@ -11,6 +11,7 @@ cp *.html *.js *.css *.svg icon-*.png manifest.webmanifest NOTICE.txt "$R/site/"
 cp vendor/ort* vendor/rtmdet-ins-tiny-640.onnx vendor/rtmpose-m-halpe26-fp16.onnx "$R/site/vendor/"
 cp mac/server.py mac/worker.py "$R/site/mac/"
 [[ -f my-fits.json ]] && cp my-fits.json "$R/site/"          # your own earlier fits, only ever on this Mac
+P=(tri-fit-profile-*.json(N)); (( $#P == 1 )) && cp "$P[1]" "$R/site/my-profile.json"          # and your profile: opened by itself when the app is still empty
 for s in 16 32 128 256 512; do
   sips -z $s $s mac/icon.png --out "$TMP/i.iconset/icon_${s}x${s}.png" >/dev/null
   sips -z $((s*2)) $((s*2)) mac/icon.png --out "$TMP/i.iconset/icon_${s}x${s}@2x.png" >/dev/null
