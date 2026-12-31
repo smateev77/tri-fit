@@ -33,8 +33,10 @@
       <details class="ios" hidden><summary>Put Tri Fit on your iPhone or iPad</summary><ol><li>Open this page in Safari and tap Share. You may find it behind the ••• button.</li><li>Tap Add to Home Screen, then Add.</li><li>Open Tri Fit from its new icon.</li></ol>
       <p class="small">The app keeps its own list of fits. If you already saved some here, press "Save profile to a file" first and open that file in the app.</p></details></div>
   </div>
-  <figure id="figure"><canvas id="hero" width="1280" height="980" role="img" aria-label="Drawing of a rider seen from the side, with the measured joints marked"></canvas>
-    <figcaption id="then" hidden><button type="button" id="older" aria-label="Earlier session">‹</button><div aria-live="polite"><b id="thenT"></b><span id="thenA"></span></div><button type="button" id="newer" aria-label="Later session">›</button></figcaption></figure>
+  <figure id="figure"><div id="sum" hidden><span id="sumChip" class="chip"></span><b id="sumT"></b></div>
+    <canvas id="shot" hidden role="img"></canvas><canvas id="hero" width="1280" height="980" role="img" aria-label="Drawing of a rider seen from the side, with the measured joints marked"></canvas>
+    <figcaption id="then" hidden><button type="button" id="older" aria-label="Earlier session">‹</button><b id="thenT" aria-live="polite"></b><button type="button" id="newer" aria-label="Later session">›</button></figcaption>
+    <ul id="tiles" hidden></ul><button type="button" id="more" hidden>See full details</button></figure>
 </section>
 <section id="history" hidden><div id="who" hidden><div id="whoPic"></div><div><h2 id="whoName"></h2><dl id="facts"></dl><p><button id="editPro">Edit profile</button></p></div></div>
   <form id="proForm" hidden><h2>Your profile</h2>
@@ -47,7 +49,19 @@
     <div id="proRows"></div><p><button type="button" id="addRow">Add a line</button></p>
     <label>What to do next<textarea id="proNext" rows="3" maxlength="600"></textarea></label>
     <div class="row"><button class="main">Save profile</button><button type="button" id="proCancel">Cancel</button></div></form>
-  <h2>Your sessions</h2><ul id="hist"></ul><p class="row"><button id="allHist" hidden></button><button id="savePro">Save profile to a file</button></p><p class="small">Angles and notes only, never the video. Clearing your browser data deletes them.</p></section>
+  <h2>Your sessions</h2><ul id="hist"></ul><p class="row"><button id="allHist" hidden></button><button id="savePro">Save profile to a file</button></p><label class="tick" id="withPics" hidden><input type="checkbox" id="picsIn" checked>Put the pictures of the last 10 sessions in the file too</label><p class="small">Angles, notes and four still pictures of each session, never the video. They stay on this device. Clearing your browser data deletes them.</p></section>
+<section id="past" hidden>
+  <p><button type="button" id="pastBack">Back</button></p>
+  <h2 id="pastT"></h2><p id="pastS"></p>
+  <div id="pastSum"><span id="pastChip" class="chip"></span><b id="pastN"></b></div>
+  <div id="pics"></div><p class="small" id="noPics">No pictures were kept with this session. New sessions keep four.</p>
+  <h3>Your angles</h3>
+  <table id="pastTable"><thead><tr><th>Angle</th><th>Yours</th><th><span class="key"><i class="band"></i>Target <i class="you"></i>You, with ±</span></th><th>Reading</th></tr></thead><tbody></tbody></table>
+  <p class="small" id="pastSince"></p>
+  <div id="pastSay"><h3>The advice then</h3><p id="pastHead"></p><ol id="pastMoves"></ol></div>
+  <div id="pastBike"><h3>The bike and the clip</h3><dl id="pastFacts"></dl></div>
+  <details id="pastChk"><summary>Can you trust this clip?</summary><ul id="pastChecks"></ul></details>
+</section>
 <section id="mineBox" hidden><h2>Your earlier fits</h2><p>From your own videos. Pick one under "Compare with" after you analyse a new clip. This list is only on this computer.</p>
   <table id="mine"><thead><tr><th>Date</th><th>Knee, longest</th><th>Tightest hip</th><th>Back</th><th>Shoulder</th><th>Advice then</th></tr></thead><tbody></tbody></table></section>
 <section id="film">
@@ -175,7 +189,8 @@
   <div id="coach" hidden><h2>What to move, in this order</h2><ol id="coachList"></ol></div>
   <div class="heads"><h2>Your angles</h2><div class="cmp"><label for="against">Compare with</label><select id="against"></select></div></div>
   <table id="table"><thead><tr><th>Angle</th><th>Yours</th><th><span class="key"><i class="band"></i>Target <i class="you"></i>You, with ±</span></th><th>Reading</th></tr></thead><tbody></tbody></table>
-  <p class="small">± is how far the true angle could be from the number: measuring error plus stroke-to-stroke variation.</p>
+  <ul class="words"><li><span class="chip inside">In range</span>Leave it alone</li><li><span class="chip borderline">Borderline</span>Too close to call, so film again first</li><li><span class="chip outside">Outside</span>Follow the advice above</li></ul>
+  <p class="small">± is how far the true angle could be from the number: measuring error plus stroke-to-stroke variation. An angle in range can still lie just past an edge.</p>
   <div class="folds">
   <details id="chkBox"><summary id="chkSum"></summary><ul id="checks"></ul></details>
   <details><summary>Foot and seat</summary><table id="extra"><tbody></tbody></table><p class="small" id="extraSay"></p></details>
@@ -218,6 +233,7 @@
 </footer>
 <script src="me.js"></script>
 <script src="shared.js"></script>
+<script src="shots.js"></script>
 <script src="core.js"></script>
 <script src="vendor/ort.wasm.min.js" defer></script>
 <script src="app.js" defer></script>

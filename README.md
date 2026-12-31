@@ -72,8 +72,11 @@ How well it reads (openly licensed race photos from the internet, not trainer cl
 
 The strong model's outlines were checked by eye only. **Not tested:** a real front clip on a trainer, a rider of known area, or any rider with a measured drag area.
 
+## Looking back at a session
+Saving a session keeps its angles with their errors, the targets, the advice, the clip checks and four still pictures, all in the browser (pictures in IndexedDB). The start page shows the last one on one screen: the verdict, which is the worst reading of all angles that have a target, the picture with the leg longest, and the seven angles. "See full details" opens the ranges, all four pictures, the advice and the checks. A session saved before this existed shows the drawn rider and is judged by today's targets.
+
 ## Moving a profile between devices
-"Save profile to a file" on the start page writes the saved sessions and settings, never a video, to one JSON file. "Open a saved profile" on another device puts them back and replaces what was there, after asking. Name, bike details and next step can be edited on the start page. So can the avatar: colours for skin, kit, helmet and bike, or a photo, which stays on the device and in the file you save. With saved sessions the start page greets the rider by name, and its drawn rider takes the angles of the chosen session: back, shoulder and elbow exactly, knee and hip within a few degrees. A new clip is compared with the last session on the same kind of bike unless you pick another. A profile file holds personal data: do not commit one.
+"Save profile to a file" on the start page writes the saved sessions and settings, never a video, to one JSON file. The four still pictures of the last 10 sessions go along unless you untick them. "Open a saved profile" on another device puts them back and replaces what was there, after asking. Name, bike details and next step can be edited on the start page. So can the avatar: colours for skin, kit, helmet and bike, or a photo, which stays on the device and in the file you save. With saved sessions the start page greets the rider by name, and its drawn rider takes the angles of the chosen session: back, shoulder and elbow exactly, knee and hip within a few degrees. A new clip is compared with the last session on the same kind of bike unless you pick another. A profile file holds personal data: do not commit one.
 
 ## Who decides where a joint is?
 

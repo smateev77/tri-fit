@@ -102,6 +102,8 @@ def extra(pg, res):
         else: pg.click('#gSkip')
         pg.wait_for_timeout(80)
     pg.wait_for_selector('#srcBox:not([hidden])', timeout=60000); say = pg.inner_text('#srcSay'); want = pg.evaluate("(()=>{const S=__app.S,F=__app.F,k=F.KP.indexOf('RKnee');return F.analyse({...S.track,P:S.tracks.auto.P.map(f=>f.map((p,i)=>i===k?[p[0]+8,p[1]]:p))},{side:'R'}).metrics.knee_extension.value})()")
+    pg.evaluate("document.querySelector('#save').click()"); pg.wait_for_timeout(600); kept = pg.evaluate("(async()=>{const h=JSON.parse(localStorage['trifit.history'])[0],q=await Shots.get(h.id);return [q&&q.pics.length,q&&q.pts.length,Object.keys(h.bands).length,h.targets.back_angle.lo,h.report.checks.length,h.report.moves.length,Math.max(...q.pics.map(p=>p.length)),Fit.readShots({shots:[q]}).length]})()")
+    res.append(['saving keeps four pictures, errors, targets and advice', kept[:3] == [4, 4, 7] and kept[4] > 4 and kept[5] > 2 and kept[7] == 1, kept])
     res.append(['stickers tapped once are followed and used', abs(v() - want) < .3 and abs(want - k0) > 1.2 and 'hip in 100%' in say, f'{k0:.2f}->{v():.2f}, true {want:.2f}. {say}'])
     t1 = pg.evaluate("[...document.querySelectorAll('#targets input')].map(e=>e.value)"); sh = pg.evaluate("Math.round(__app.S.vals.stickers.hip_closed-__app.S.vals.auto.hip_closed)"); res.append(['aerobar ranges follow the sticker points, the knee range stays', t1[:2] == t0[:2] and int(t1[4]) == int(t0[4]) + sh and 'shifted' in pg.inner_text('#src'), f'{t0[4]}->{t1[4]}'])
     SEEN[:] = pg.evaluate("(()=>{const S=__app.S,F=__app.F;return F.sample(F.analyse(S.tracks.auto,{side:'R'}),60)})()"); TRUE[:] = pg.evaluate('__app.S.tracks.auto.P'); pg.click('#slow'); pg.wait_for_selector('#srcPick button:has-text("Slow check")', timeout=60000); say = pg.inner_text('#srcSay')
@@ -116,6 +118,9 @@ def main():
         fit = {'id': 1758981120000, 'date': '2025-09-27', 'name': 'x', 'note': 'Sample fit', 'advice': 'Saddle up 5 mm', 'metrics': dict(knee_extension=36, knee_flexion=115, hip_closed=50, hip_open=95, back_angle=20, shoulder_angle=87, arm_angle=99)}
         pg.route('**/my-fits.json', lambda r: r.fulfill(json=[fit])); pg.route('**/sapiens*', slow); pg.goto(base); res = pg.evaluate(MATHS)
         pg.click('#example'); pg.wait_for_selector('#table tbody tr'); pg.wait_for_timeout(200)
+        says = pg.locator('#table .chip').all_inner_texts(); res.append(['readings use plain words', 'In range' in says and set(says) <= {'In range', 'Borderline', 'Outside', 'No agreed target'}, says])
+        tint = pg.evaluate("[...document.querySelectorAll('#table tbody tr')].map(r=>[r.querySelector('.chip').textContent,...['.chip','.you'].map(q=>getComputedStyle(r.querySelector(q)).backgroundColor)])"); want = {'In range': 'rgb(27, 122, 61)', 'Borderline': 'rgb(245, 162, 27)', 'Outside': 'rgb(211, 32, 47)'}
+        res.append(['green, orange and red, on the word and on the dot', all(want[w] == a == b for w, a, b in tint), tint[0]])
         read = lambda: pg.evaluate("__app.S.r.metrics.hip_closed.value"); a = read()
         res.append(['the example opens on its results, without a save button', pg.is_visible('#advice') and not pg.is_visible('#review') and not pg.is_visible('#save'), '']); bar = pg.evaluate("(()=>{const r=document.querySelector('#table tbody tr'),b=q=>r.querySelector(q).getBoundingClientRect(),v=__app.S.r.metrics.knee_extension.value,d=b('.band'),y=b('.you');return [(y.left+y.width/2-d.left)/d.width,(v-32)/6]})()"); res.append(['the bar puts the rider where the number says', abs(bar[0] - bar[1]) < .06, bar]); step(pg, 1)
         bx = pg.locator('#mark').bounding_box(); q = pg.evaluate("(()=>{const S=__app.S,k=S.key[0].i,p=S.r.auto.Hip[k];return p})()")

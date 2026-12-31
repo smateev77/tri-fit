@@ -234,6 +234,13 @@ function checks(r, track, size, tt) {
   }
   return c;
 }
+/* The whole session in one word: its worst reading. m = angles, band = their errors, T = targets; angles without a target don't count. */
+function overall(m, band, T) {
+  const read = Object.fromEntries(NAMES.map(n => [n, verdict(m[n], band[n], T[n]?.lo, T[n]?.hi).split(' ').pop()])), of = s => NAMES.filter(n => read[n] === s), all = NAMES.length - of('none').length;
+  return { read, state: ['outside', 'borderline', 'inside'].find(s => of(s).length) || 'none', good: of('inside').length, all, outside: of('outside'), borderline: of('borderline') };
+}
+/* the error of a saved angle; sessions from before the errors were saved get the usual one */
+const bandOf = h => Object.fromEntries(NAMES.map(n => [n, h.bands?.[n] ?? (h.checked ? METRICS[n].allow : METRICS[n].raw || METRICS[n].allow)]));
 /* One change at a time, only for saddle height, and only when the error band leaves no doubt. */
 function advice(r, target, chk) {
   const k = r.metrics.knee_extension, v = verdict(k.value, k.band, target?.lo, target?.hi);
@@ -461,16 +468,23 @@ function figure(m) {
   const top = at[1] + S[1] + .22 * Math.sin((back + 22) * Math.PI / 180); return { back, shoulder: clamp(m.shoulder_angle, 40, 130), arm: clamp(m.arm_angle, 50, 175), seat: [at[0], at[1]], legs: at[2], crank: at[3], px: Math.min(560, 626 / top) };
 }
 const colours = l => { const o = {}; for (const k of ['skin', 'kit', 'lid', 'bike']) if (/^#[0-9a-f]{6}$/i.test(l?.[k])) o[k] = l[k]; if (['road', 'tt'].includes(l?.shape)) o.shape = l.shape; return o; };
-const picture = v => typeof v === 'string' && v.length < 9e4 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v) ? v : undefined;
+const jpeg = (v, n) => typeof v === 'string' && v.length < n && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(v);
+const pairs = v => (Array.isArray(v) ? v : []).slice(0, 12).filter(Array.isArray).map(q => q.slice(0, 2).map(t => String(t).slice(0, 600)));
+const report = v => v && typeof v === 'object' ? { head: String(v.head || '').slice(0, 200), text: String(v.text || '').slice(0, 800), moves: pairs(v.moves), checks: (Array.isArray(v.checks) ? v.checks : []).slice(0, 20).filter(c => c && c.text).map(c => ({ ok: !!c.ok, text: String(c.text).slice(0, 400) })) } : undefined;
+/* the pictures in a rider's file: four to a session, each with the places of the joints */
+const readShots = j => (Array.isArray(j?.shots) ? j.shots : []).slice(0, 10).filter(s => s && Number.isFinite(s.id) && [s.pics, s.pts].every(a => Array.isArray(a) && a.length === 4) && s.pics.every(p => jpeg(p, 6e5)) && s.pts.every(p => p && JOINTS.every(n => Array.isArray(p[n]) && p[n].length === 2 && p[n].every(Number.isFinite))))
+  .map(s => ({ id: s.id, pics: s.pics, pts: s.pts.map(p => Object.fromEntries(JOINTS.map(n => [n, p[n]]))) }));
+const picture = v => jpeg(v, 9e4) ? v : undefined;
 /* A rider's file: saved sessions and settings that move between devices. Anything unexpected is dropped; a wrong file throws. */
 const PREFS = { prefs: ['bike', 'effort', 'crank', 'len'], frontPrefs: ['dist', 'tyre', 'kg', 'helmet', 'watts', 'gear', 'km'] };
 function readProfile(j) {
   if (!j || j.app !== 'tri-fit-profile') throw new Error('profile');
   const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '', list = v => Array.isArray(v) ? v.slice(0, 60) : [], ok = Number.isFinite, uniq = a => a.filter((h, i) => a.findIndex(q => q.id === h.id) === i);
-  const rows = list(j.history).filter(h => h && ok(h.id) && h.metrics && NAMES.every(n => ok(h.metrics[n]))).map(h => ({ ...h, name: str(h.name, 80), note: str(h.note, 200), setup: str(h.setup, 300), advice: str(h.advice, 300), foot: Array.isArray(h.foot) && h.foot.length === 4 && h.foot.every(ok) ? h.foot : undefined, seat: h.seat && ok(h.seat.angle) ? h.seat : null }));
+  const rows = list(j.history).filter(h => h && ok(h.id) && h.metrics && NAMES.every(n => ok(h.metrics[n]))).map(h => ({ ...h, name: str(h.name, 80), note: str(h.note, 200), setup: str(h.setup, 300), advice: str(h.advice, 300), foot: Array.isArray(h.foot) && h.foot.length === 4 && h.foot.every(ok) ? h.foot : undefined, seat: h.seat && ok(h.seat.angle) ? h.seat : null,
+    bands: h.bands && NAMES.every(n => ok(h.bands[n])) ? h.bands : undefined, targets: h.targets && NAMES.every(n => h.targets[n] === null || (ok(h.targets[n]?.lo) && ok(h.targets[n]?.hi))) ? h.targets : undefined, report: report(h.report) }));
   const front = list(j.front).filter(s => s && ok(s.id) && ok(s.cda) && s.m && ok(s.m.area)), keep = k => Object.fromEntries(Object.entries(j[k] || {}).filter(([q, v]) => PREFS[k].includes(q) && ['string', 'number'].includes(typeof v)));
   return { profile: { name: str(j.name, 60), facts: list(j.facts).filter(f => Array.isArray(f) && f.length === 2).map(f => f.map(v => str(String(v), 160))), next: str(j.next, 600), look: colours(j.look), photo: picture(j.photo) }, history: uniq(rows).sort((a, b) => b.id - a.id), front: uniq(front), prefs: keep('prefs'), frontPrefs: keep('frontPrefs'), frontCd: ok(j.frontCd?.cda) && ok(j.frontCd?.area) ? j.frontCd : null };
 }
-root.Fit = { figure, readProfile, harmonic, improve, sameSide, sample, learnSticker, findSticker, coach, kneeAhead, impossible, AHEAD, posture, HOLD, used, kneePictures, kneeMarks, TRUST, foot, seat, keepMarks, useMarks, FOOT_REAL, SEAT_REAL, KP, JOINTS, MOVABLE, SEG, METRICS, NAMES, analyse, keyframes, verdict, checks, advice, synth, shiftAt, applyMarks, simulate, saddleFor, crankAdj, crankTable, plan, solve, STEPS, scaleFromCrank, twoLink, angle, pickSide, median, mean };
+root.Fit = { figure, overall, bandOf, readShots, readProfile, harmonic, improve, sameSide, sample, learnSticker, findSticker, coach, kneeAhead, impossible, AHEAD, posture, HOLD, used, kneePictures, kneeMarks, TRUST, foot, seat, keepMarks, useMarks, FOOT_REAL, SEAT_REAL, KP, JOINTS, MOVABLE, SEG, METRICS, NAMES, analyse, keyframes, verdict, checks, advice, synth, shiftAt, applyMarks, simulate, saddleFor, crankAdj, crankTable, plan, solve, STEPS, scaleFromCrank, twoLink, angle, pickSide, median, mean };
 if (typeof module !== 'undefined') module.exports = root.Fit;
 })(typeof self !== 'undefined' ? self : globalThis);

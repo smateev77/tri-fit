@@ -6,6 +6,8 @@ M = dict(knee_extension=36, knee_flexion=101, hip_closed=55, hip_open=92, back_a
 ROW = {'id': 1758981120000, 'name': 'clip', 'note': 'After the new saddle', 'setup': 'Saddle 80 cm', 'advice': 'Leave it', 'cadence': 85, 'metrics': M, 'foot': [40, 15, 15, 36], 'seat': None}
 FILE = {'app': 'tri-fit-profile', 'version': 1, 'name': 'Test Rider <b>', 'facts': [['Cranks', '160 mm']], 'next': 'Film again.', 'prefs': {'bike': 'tt', 'crank': 160, 'evil': 1}, 'frontPrefs': {'kg': 71},
         'history': [ROW, {**ROW}, {'id': 6, 'metrics': M}, {'id': 5, 'metrics': {'knee_extension': 'x'}}, None], 'front': [{'id': 9}]}
+JPG = "()=>{const c=document.createElement('canvas');c.width=640;c.height=500;const x=c.getContext('2d');x.fillStyle='#357';x.fillRect(0,0,640,500);return c.toDataURL('image/jpeg')}"
+JOINTS = dict(Shoulder=[420, 120], Elbow=[470, 230], Wrist=[560, 210], Hip=[200, 160], Knee=[300, 260], Ankle=[260, 400], Heel=[240, 410], BigToe=[310, 430])
 def main():
     fails = 0; base = serve(); res = []
     with sync_playwright() as p:
@@ -32,7 +34,7 @@ def main():
         pg.click('#editPro'); pg.fill('#proName', 'X'); pg.click('#proCancel'); res.append(['cancel keeps the old one', pg.inner_text('#whoName') == 'Second', ''])
         c2 = b.new_context(); p2 = c2.new_page(); p2.goto(base); p2.click('#newPro'); p2.fill('#proName', 'New'); p2.locator('.fact').first.locator('input').nth(1).fill('My bike'); p2.click('#proForm .main'); res.append(['a profile can be made from scratch', p2.inner_text('#facts').split() == ['Bike', 'My', 'bike'] and not p2.is_visible('#newPro'), '']); c2.close()
         pg.reload(); hero = lambda: pg.evaluate("document.querySelector('#hero').toDataURL().length"); t = pg.inner_text('#start')
-        res.append(['the start page greets by first name and names the last session', 'Welcome back, Second' in t and 'After the new saddle' in t and 'You on 27 September 2025' in t, t.split('\n')[0]])
+        res.append(['the start page greets by first name and names the last session', 'Welcome back, Second' in t and 'After the new saddle' in t and '27 September 2025' in t, t.split('\n')[0]])
         res.append(['the rider is in the header, on both pages', pg.inner_text('#me') == 'Second' and pg.locator('#me svg').count() == 1, ''])
         pg.click('#older'); res.append(['stepping back through the sessions', pg.is_disabled('#older') and pg.is_enabled('#newer'), pg.inner_text('#then b')]); pg.click('#newer')
         pg.click('#editPro'); pg.locator('[name=look-kit][value="#1f8a4c"]').check(); pg.locator('[name=look-lid][value="#f5c518"]').check(); pg.select_option('#lidShape', 'tt'); pg.click('#proForm .main')
@@ -48,7 +50,28 @@ def main():
         pg.click('#editPro'); pg.click('#noPhoto'); pg.click('#proForm .main'); res.append(['the photo can be removed', pg.locator('#me img').count() == 0, ''])
         fit = pg.evaluate("""()=>{let w=0;for(const back of [15,24,35])for(const ke of [28,36,44])for(const hc of [50,57]){const m={knee_extension:ke,knee_flexion:111,hip_closed:hc,hip_open:hc+38,back_angle:back,shoulder_angle:85,arm_angle:95},r=Fit.analyse(Fit.synth({...Fit.figure(m),noise:0,rpm:60,seconds:5}).track);for(const n of Fit.NAMES)w=Math.max(w,Math.abs(r.metrics[n].value-m[n]))}return w}""")
         res.append(['the drawn rider has the saved angles, within 8 degrees', fit < 8, round(fit, 1)])
+        c5 = b.new_context(); p5 = c5.new_page(); p5.goto(base); jpg = p5.evaluate(JPG); p5.evaluate("j=>{const p=Fit.readProfile(j);for(const k in p)p[k]&&localStorage.setItem('trifit.'+k,JSON.stringify(p[k]))}", FILE)
+        p5.route('**/my-profile.json', lambda r: r.fulfill(json={**FILE, 'history': [{**ROW, 'report': {'head': 'Later', 'text': '', 'moves': [], 'checks': []}}], 'shots': [{'id': ROW['id'], 'pics': [jpg] * 4, 'pts': [JOINTS] * 4}]})); c5.add_init_script("Object.defineProperty(navigator,'serviceWorker',{value:undefined})")
+        p5.evaluate("caches.keys().then(k=>k.forEach(n=>caches.delete(n))).then(()=>navigator.serviceWorker?.getRegistrations()).then(r=>r?.forEach(q=>q.unregister()))"); p5.wait_for_timeout(200); p5.reload(); p5.wait_for_selector('#shot:not([hidden])'); res.append(['pictures missing from an open profile are filled in on the owner\'s computer', p5.locator('#hist li').count() == 2 and 'Later' in p5.evaluate("localStorage['trifit.history']"), '']); c5.close()
         c3 = b.new_context(); p3 = c3.new_page(); p3.route('**/my-profile.json', lambda r: r.fulfill(json=FILE)); p3.goto(base); p3.wait_for_selector('#me:not([hidden])'); res.append(['on the owner\'s computer an empty app opens the profile by itself', 'Welcome back, Test' in p3.inner_text('#hello') and p3.locator('#hist li').count() == 2, '']); c3.close()
+        # a session at a glance, and its details
+        cx4 = b.new_context(viewport={'width': 1200, 'height': 800}, accept_downloads=True); p4 = cx4.new_page(); p4.on('pageerror', lambda e: errs.append(str(e))); p4.goto(base); jpg = p4.evaluate(JPG); now = 1782000000000
+        T = {n: None for n in M} | {'knee_extension': {'lo': 32, 'hi': 38}, 'back_angle': {'lo': 20, 'hi': 26}, 'hip_closed': {'lo': 49, 'hi': 59}}
+        new = {**ROW, 'id': now, 'note': 'Pads up', 'bike': 'tt', 'crank': 165, 'checked': True, 'bands': dict.fromkeys(M, 2), 'targets': T, 'report': {'head': 'No change', 'text': 'Fine.', 'moves': [['Saddle <i>height</i>', 'Leave it']], 'checks': [{'ok': True, 'text': 'Steady'}, {'ok': False, 'text': 'Dark'}]}}
+        shot = {'id': now, 'pics': [jpg] * 4, 'pts': [JOINTS] * 4}; full = {**FILE, 'history': [new, ROW], 'shots': [shot, {'id': 5, 'pics': ['data:image/svg+xml;base64,AA'] * 4, 'pts': [JOINTS] * 4}, {'id': 6}, None]}
+        p4.set_input_files('#proFile', {'name': 'p.json', 'mimeType': 'application/json', 'buffer': json.dumps(full).encode()}); p4.wait_for_selector('#shot:not([hidden])'); low = lambda: p4.evaluate("[document.querySelector('#more').getBoundingClientRect().bottom<=innerHeight,document.querySelector('#sum').getBoundingClientRect().top>=0,document.documentElement.scrollWidth<=innerWidth]")
+        res.append(['verdict is the worst reading, with the count', p4.inner_text('#sum').split('\n')[0] == 'Outside' and '2 of 3' in p4.inner_text('#sum'), p4.inner_text('#sum').replace('\n', ' ')])
+        res.append(['the saved picture is shown, not the drawing', p4.is_hidden('#hero') and p4.locator('#tiles li').count() == 7 and p4.locator('#tiles .outside b').inner_text() == '17°', '']); seen = [low()]
+        for w, h in ((390, 664), (375, 640), (820, 1100), (1200, 800)): p4.set_viewport_size({'width': w, 'height': h}); p4.wait_for_timeout(60); seen.append(low())
+        res.append(['verdict, picture, angles and button fit one screen', all(map(all, seen)), seen]); p4.click('#older'); p4.wait_for_selector('#hero:not([hidden])'); res.append(['a session without a picture gets the drawn rider', p4.is_hidden('#shot'), '']); p4.click('#newer'); p4.wait_for_selector('#shot:not([hidden])')
+        p4.click('#more'); p4.wait_for_selector('#pics canvas'); t = p4.inner_text('#past'); res.append(['details: four pictures, ranges, advice, bike, checks', p4.locator('#pics canvas').count() == 4 and all(s in t for s in ('Pads up', '20 to 26°', 'Saddle <i>height</i>', '165 mm')) and p4.locator('#pastChecks li.no').count() == 1 and not p4.is_visible('#start'), ''])
+        p4.set_viewport_size({'width': 390, 'height': 664}); res.append(['details fit a phone', p4.evaluate('document.documentElement.scrollWidth<=innerWidth'), '']); p4.set_viewport_size({'width': 1200, 'height': 800}); p4.click('#pastBack'); res.append(['and back', p4.is_visible('#start') and p4.is_hidden('#past'), ''])
+        p4.locator('#hist .link').nth(1).click(); p4.wait_for_selector('#noPics:not([hidden])'); res.append(['every session in the list opens, old ones without pictures too', p4.is_visible('#noPics') and p4.locator('#pastTable tbody tr').count() == 7 and 'judged by the ones you use now' in p4.inner_text('#pastSince'), '']); p4.click('#pastBack')
+        with p4.expect_download() as d: p4.click('#savePro')
+        back = json.load(open(d.value.path())); p4.uncheck('#picsIn')
+        with p4.expect_download() as d: p4.click('#savePro')
+        res.append(['pictures go into the file, or not', len(back['shots']) == 1 and back['shots'][0]['pics'][0] == jpg and json.load(open(d.value.path()))['shots'] == [], ''])
+        p4.locator('#hist li button.quiet').first.click(); p4.locator('#hist li button.quiet').first.click(); p4.wait_for_timeout(200); res.append(['deleting a session deletes its pictures', p4.evaluate('Shots.ids()') == [], '']); cx4.close()
         pg.click('#editPro'); pg.set_viewport_size({'width': 390, 'height': 850}); pg.wait_for_timeout(100); res.append(['no sideways scroll at 390', pg.evaluate('document.documentElement.scrollWidth<=innerWidth'), ''])
         pg.locator('#history').screenshot(path=sys.argv[1]) if len(sys.argv) > 1 else None; res.append(['no page errors', not errs, errs]); b.close()
     for n, ok, x in res: fails += not ok; print('ok  ' if ok else 'FAIL', n, x)
