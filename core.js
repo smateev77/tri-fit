@@ -239,6 +239,24 @@ function overall(m, band, T) {
   const read = Object.fromEntries(NAMES.map(n => [n, verdict(m[n], band[n], T[n]?.lo, T[n]?.hi).split(' ').pop()])), of = s => NAMES.filter(n => read[n] === s), all = NAMES.length - of('none').length;
   return { read, state: ['outside', 'borderline', 'inside'].find(s => of(s).length) || 'none', good: of('inside').length, all, outside: of('outside'), borderline: of('borderline') };
 }
+/* What one angle means and what to do about it, in the same words and steps as advice() and coach(). o = {bike, checked, delta, real, rpm: [now, before]} */
+const ABOUT = {
+  knee_extension: ['Shows how far the leg straightens at the bottom. Saddle height sets it.', 'The leg opens enough without over-reaching, so leave the saddle height alone.', ['stays more bent than the range', 'raise the saddle 3 to 5 mm'], ['gets straighter than the range', 'lower the saddle 3 to 5 mm']],
+  knee_flexion: ['Shows how much the knee folds at the top. Crank length and saddle height set it.', 'The knee is not forced at the top, so the crank length suits you here.', ['folds more than the range', 'set the saddle height first, then look at a shorter crank'], ['folds less than the range', null]],
+  hip_closed: ['Shows how much room the hip has at the top of the stroke. Pad height and crank length set it.', 'The hip has enough room at the top of the stroke.', ['has more room than the range', null], ['closes a lot at the top', 'look at a crank 2.5 mm shorter or slightly higher pads']],
+  hip_open: ['Shows how far the hip opens at the bottom. It follows the saddle and your back.', 'The hip opens normally at the bottom of the stroke.', ['opens more than the range', 'set the saddle height and the back angle first, because this one follows them'], ['opens less than the range', 'set the saddle height and the back angle first, because this one follows them']],
+  back_angle: ['Shows how flat you are. Lower is usually more aero, if you can hold it.', 'Your back is as flat as the range asks, so leave the FRONT alone.', ['is more upright than the range', 'lower the FRONT 5 mm'], ['is flatter than the range', 'raise the FRONT 5 mm, unless you hold this position easily']],
+  shoulder_angle: ['Shows how far the arms reach forward. Pad reach sets it.', 'Your upper arms carry you well, so leave the pad reach alone.', ['reaches further forward than the range', 'move the pads 5 mm back'], ['is tucked further back than the range', 'move the pads 5 mm forward']],
+  arm_angle: ['Shows how open the elbow is. The tilt and length of the extensions set it.', 'The elbow is bent comfortably, so leave the extensions alone.', ['is more open than the range', 'tilt the extensions up a little or bring the grips closer'], ['is more closed than the range', 'tilt the extensions down a little or move the grips further away']] };
+const PART = { knee_extension: 'leg', knee_flexion: 'knee', hip_closed: 'hip', hip_open: 'hip', back_angle: 'back', shoulder_angle: 'upper arm', arm_angle: 'elbow' };
+function explain(n, value, band, t, o = {}) {
+  const [what, fine, high, low] = ABOUT[n], vd = verdict(value, band, t?.lo, t?.hi).split(' ').pop(), [is, fix] = value > t?.hi ? high : low, tt = !o.bike || o.bike === 'tt', by = vd === 'none' ? 0 : Math.max(1, Math.round(value > t.hi ? value - t.hi : t.lo - value));
+  let say = vd === 'none' ? 'There is no agreed target for this one on your kind of bike. Watch how it changes between sessions.' : vd === 'inside' ? fine
+    : `Your ${PART[n]} ${is}, by ${by}°. ` + (!fix ? 'That needs no change.' : vd === 'borderline' ? `That is less than the measuring error of ±${Math.round(band)}°, so change nothing yet. If the next clip shows the same, ${fix}.`
+      : !o.checked ? `Check the joints in the pictures first. If they are right, ${fix}.` : `That is more than the measuring error. One change at a time: ${fix}, then film again.`);
+  if (n === 'knee_extension' && Math.abs(o.delta) >= METRICS[n].real && Math.abs(o.rpm?.[0] - o.rpm?.[1]) >= 5) say += ` You pedalled at ${o.rpm[0]} rpm, against ${o.rpm[1]} the time before. Film at the same cadence to compare the two.`;
+  return [what, say.replace('FRONT', tt ? 'pads' : 'handlebar')];
+}
 /* the error of a saved angle; sessions from before the errors were saved get the usual one */
 const bandOf = h => Object.fromEntries(NAMES.map(n => [n, h.bands?.[n] ?? (h.checked ? METRICS[n].allow : METRICS[n].raw || METRICS[n].allow)]));
 /* One change at a time, only for saddle height, and only when the error band leaves no doubt. */
@@ -485,6 +503,13 @@ function readProfile(j) {
   const front = list(j.front).filter(s => s && ok(s.id) && ok(s.cda) && s.m && ok(s.m.area)), keep = k => Object.fromEntries(Object.entries(j[k] || {}).filter(([q, v]) => PREFS[k].includes(q) && ['string', 'number'].includes(typeof v)));
   return { profile: { name: str(j.name, 60), facts: list(j.facts).filter(f => Array.isArray(f) && f.length === 2).map(f => f.map(v => str(String(v), 160))), next: str(j.next, 600), look: colours(j.look), photo: picture(j.photo) }, history: uniq(rows).sort((a, b) => b.id - a.id), front: uniq(front), prefs: keep('prefs'), frontPrefs: keep('frontPrefs'), frontCd: ok(j.frontCd?.cda) && ok(j.frontCd?.area) ? j.frontCd : null };
 }
-root.Fit = { figure, overall, bandOf, readShots, readProfile, harmonic, improve, sameSide, sample, learnSticker, findSticker, coach, kneeAhead, impossible, AHEAD, posture, HOLD, used, kneePictures, kneeMarks, TRUST, foot, seat, keepMarks, useMarks, FOOT_REAL, SEAT_REAL, KP, JOINTS, MOVABLE, SEG, METRICS, NAMES, analyse, keyframes, verdict, checks, advice, synth, shiftAt, applyMarks, simulate, saddleFor, crankAdj, crankTable, plan, solve, STEPS, scaleFromCrank, twoLink, angle, pickSide, median, mean };
+/* The same rider's file opened where sessions already exist: nothing here is lost or overwritten, only missing things are added. */
+function mergeProfile(here, file) {
+  let added = 0; const history = here.history.map(h => { const q = file.history.find(q => q.id === h.id); return q ? { ...q, ...Object.fromEntries(Object.entries(h).filter(e => e[1] != null && e[1] !== '')) } : h; });
+  for (const q of file.history) if (!history.some(h => h.id === q.id)) { history.push(q); added++; }
+  const front = [...here.front, ...file.front.filter(q => !here.front.some(s => s.id === q.id))]; added += front.length - here.front.length;
+  return { history: history.sort((a, b) => b.id - a.id).slice(0, 60), front: front.sort((a, b) => b.id - a.id).slice(0, 60), added };
+}
+root.Fit = { figure, overall, explain, mergeProfile, bandOf, readShots, readProfile, harmonic, improve, sameSide, sample, learnSticker, findSticker, coach, kneeAhead, impossible, AHEAD, posture, HOLD, used, kneePictures, kneeMarks, TRUST, foot, seat, keepMarks, useMarks, FOOT_REAL, SEAT_REAL, KP, JOINTS, MOVABLE, SEG, METRICS, NAMES, analyse, keyframes, verdict, checks, advice, synth, shiftAt, applyMarks, simulate, saddleFor, crankAdj, crankTable, plan, solve, STEPS, scaleFromCrank, twoLink, angle, pickSide, median, mean };
 if (typeof module !== 'undefined') module.exports = root.Fit;
 })(typeof self !== 'undefined' ? self : globalThis);

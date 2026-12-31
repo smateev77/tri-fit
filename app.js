@@ -411,23 +411,23 @@ const marks = (h, o, f) => [...SEE[f], ...(f === 2 ? UPPER : [])].map(([j, n, si
 async function pose(p = store.get('profile', null)) { const h = history[nth], n = history.length; for (const i of ['then', 'sum', 'tiles', 'more']) $(i).hidden = !h; $('start').classList.toggle('has', !!h); $('older').disabled = nth >= n - 1; $('newer').disabled = nth < 1; $('older').hidden = $('newer').hidden = n < 2;
   const s = h ? F.synth({ ...F.figure(h.metrics), noise: 0, seconds: 1, rpm: 60, rate: 30 }) : demo; rider = { P: s.track.P, sc: { ...s.bike, look: Me.look(p) } };
   $('hero').setAttribute('aria-label', h ? `Drawing of you in your position on ${day(h)}` : PLAINTEXT[2]); heroDraw(rider.P[hf % 30], rider.sc);
-  if (!h) { $('shot').hidden = true; $('hero').hidden = false; return; }
+  if (!h) { $('shot').hidden = $('drawn').hidden = true; $('hero').hidden = false; return; }
   const o = judge(h); chip(o.state, $('sumChip')); $('sumT').textContent = tally(o); $('thenT').textContent = `${day(h)}${h.note ? `: ${h.note}` : ''}`;
   $('tiles').replaceChildren(...F.NAMES.map(k => { const l = el('li', null, o.read[k]); l.append(el('b', Math.round(h.metrics[k]) + '°'), el('span', SHORT[k])); l.title = WORD[o.read[k]]; l.append(el('span', ', ' + WORD[o.read[k]], 'say')); return l; }));
   await saving; const q = await Shots.get(h.id); if (history[nth] !== h) return; let ok = !!q; if (q) try { await Shots.paint($('shot'), q, 2, marks(h, o, 2)); $('shot').setAttribute('aria-label', `You on ${day(h)}, with the joints and angles marked`); } catch { ok = false; }
-  if (history[nth] !== h) return; $('shot').hidden = !ok; $('hero').hidden = ok; }
+  if (history[nth] !== h) return; $('shot').hidden = !ok; $('hero').hidden = ok; $('drawn').hidden = ok; }
 $('more').onclick = () => details(history[nth]);
 /* everything kept about one session */
 let from = 0;
 async function details(h) { from = scrollY; const o = judge(h), before = history.filter(q => q.id < h.id && (!q.bike || !h.bike || q.bike === h.bike)).sort((a, b) => b.id - a.id)[0]; show('past'); scrollTo(0, 0);
   $('pastT').textContent = `${day(h)}${h.note ? `: ${h.note}` : ''}`; $('pastS').textContent = h.setup || ''; chip(o.state, $('pastChip')); $('pastN').textContent = tally(o);
-  $('pastTable').tBodies[0].replaceChildren(...F.NAMES.map(n => { const tr = el('tr'), y = el('td'), g = el('td'), w = el('td'), t = o.T[n], M = F.METRICS[n], d = before && h.metrics[n] - before.metrics[n]; y.append(el('b', Math.round(h.metrics[n]) + '°'), ' ±' + Math.round(o.band[n])); if (before && Math.abs(d) >= M.real) y.append(el('small', `${signed(d)}° since the one before`)); g.append(scale(h.metrics[n], o.band[n], t)); w.append(chip(o.read[n])); tr.append(el('td', M.label), y, g, w); return tr; }));
+  $('pastTable').tBodies[0].replaceChildren(...F.NAMES.map(n => { const tr = el('tr'), y = el('td'), g = el('td'), w = el('td'), t = o.T[n], M = F.METRICS[n], d = before && h.metrics[n] - before.metrics[n]; y.append(el('b', Math.round(h.metrics[n]) + '°'), ' ±' + Math.round(o.band[n])); if (before && Math.abs(d) >= M.real) y.append(el('small', `${signed(d)}° since the one before`)); g.append(scale(h.metrics[n], o.band[n], t)); w.append(chip(o.read[n])); const [what, now] = F.explain(n, h.metrics[n], o.band[n], t, { bike: h.bike, checked: h.checked, delta: d, rpm: before && [h.cadence, before.cadence] }), x = el('td'); x.append(el('p', now), el('small', what)); tr.append(el('td', M.label), y, g, w, x); return tr; }));
   $('pastSince').textContent = (before ? `The session before was on ${day(before)}${before.note ? `: ${before.note}` : ''}. Only changes bigger than the normal difference between two clips are shown. ` : '') + (h.targets ? '' : 'This session was saved without its own targets, so it is judged by the ones you use now.');
   const a = h.report; $('pastSay').hidden = !a && !h.advice; $('pastHead').textContent = [h.advice, a?.head && a.head + '.', a?.text].filter(Boolean).join(' ').replace(/([.!?])\./g, '$1'); $('pastMoves').replaceChildren(...(a?.moves || []).map(([x, y]) => { const l = el('li'); l.append(el('b', x), el('span', y)); return l; }));
   const facts = [['Crank length', h.crank && h.crank + ' mm'], ['Cadence', h.cadence && h.cadence + ' rpm'], ['Pedal strokes measured', h.strokes], ['Foot, leg longest', h.foot && `${Math.abs(Math.round(h.foot[2]))}° toes ${h.foot[2] >= 0 ? 'down' : 'up'}`], ['Knee ahead of ankle', h.ahead != null && Math.round(h.ahead) + '°'], ['Joints checked by hand', h.checked != null && (h.checked ? 'yes' : 'no')]].filter(q => q[1]); $('pastBike').hidden = !facts.length; $('pastFacts').replaceChildren(...facts.flatMap(([x, y]) => [el('dt', x), el('dd', String(y))]));
   $('pastChk').hidden = !a?.checks.length; $('pastChecks').replaceChildren(...(a?.checks || []).map(c => el('li', c.text, c.ok ? '' : 'no')));
   $('pics').replaceChildren(); $('noPics').hidden = true; const q = await Shots.get(h.id); if ($('past').hidden) return; $('noPics').hidden = !!q; if (!q) return;
-  const all = [0, 1, 2, 3].map(f => { const g = el('figure'), c = el('canvas'); g.append(c, el('figcaption', TAB[f])); return [g, c]; }); $('pics').replaceChildren(...all.map(x => x[0])); all.forEach(([, c], f) => Shots.paint(c, q, f, marks(h, o, f)).catch(() => {})); }
+  const all = [2, 0, 1, 3].map(f => { const g = el('figure'), c = el('canvas'); g.append(c, el('figcaption', TAB[f])); return [g, c, f]; }); $('pics').replaceChildren(...all.map(x => x[0])); $('pics').scrollLeft = 0; all.forEach(([, c, f]) => Shots.paint(c, q, f, marks(h, o, f)).catch(() => {})); }
 $('pastBack').onclick = () => { const y = from, k = nth; home(); if (k) { nth = k; pose(); } scrollTo(0, y); };
 $('older').onclick = () => { nth = Math.min(history.length - 1, nth + 1); pose(); }; $('newer').onclick = () => { nth = Math.max(0, nth - 1); pose(); };
 $('me').onclick = e => { e.preventDefault(); if (!$('past').hidden) { home(); $('history').scrollIntoView(); } else if ($('start').hidden) location.reload(); else $('history').scrollIntoView({ behavior: 'smooth' }); };
@@ -450,10 +450,19 @@ $('proFile').onchange = async e => {
     if (!Object.entries(p).filter(q => q[1]).every(([k, v]) => store.set(k, v))) { old.forEach(([k, v]) => localStorage.setItem(k, v)); say.textContent = 'This browser would not store it. Nothing was changed.'; return; }
     await Shots.clear(); for (const q of shots) await Shots.put(q); location.reload(); };
   const n = history.length + store.get('front', []).length; if (!n) return use();
-  const b = el('button', 'Replace them'); b.onclick = use; say.replaceChildren(`This device already holds ${n} saved session${n > 1 ? 's' : ''}. Opening this profile replaces them, so save yours to a file first. `, b);
+  /* the same rider's file: add what is missing here, keep everything else */
+  const own = store.get('profile', null) || {}, add = async () => { const m = F.mergeProfile({ history, front: store.get('front', []) }, p), was = history; if (!store.set('history', m.history) || !store.set('front', m.front)) { store.set('history', was); say.textContent = 'This browser would not store it. Nothing was changed.'; return; }
+    history = m.history; for (const k of ['prefs', 'frontPrefs', 'frontCd']) if (p[k] && !store.get(k, null)) store.set(k, p[k]); if (!own.name && p.profile.name) store.set('profile', p.profile);
+    const have = await Shots.ids(); let pics = 0; for (const q of shots) if (!have.includes(q.id) && history.some(h => h.id === q.id) && await Shots.put(q)) pics++; home();
+    const what = [m.added && `${m.added} session${m.added > 1 ? 's' : ''}`, pics && `the pictures of ${pics} session${pics > 1 ? 's' : ''}`].filter(Boolean).join(' and ');
+    say.textContent = (what ? `Added ${what}. Everything you had here is still here.` : 'You already have everything in this file.') + (shots.length ? '' : ' This file has no pictures in it. Save the profile again on the device that has them, and open that newer file here.');
+    if (own.name && ['facts', 'next'].some(k => JSON.stringify(own[k] || '') !== JSON.stringify(p.profile[k] || ''))) { const b = el('button', 'Use the details from the file'); b.onclick = () => { store.set('profile', { ...own, facts: p.profile.facts, next: p.profile.next }); say.textContent = 'Done.'; drawWho(); }; say.append(' Your bike details or next step differ from the file. ', b); }
+    if (!pics) say.scrollIntoView({ block: 'center' }); };
+  if (p.history.some(q => history.some(h => h.id === q.id)) || (own.name && own.name === p.profile.name)) return add();
+  const b = el('button', 'Replace them'), c = el('button', 'Add to them'); b.onclick = use; c.onclick = add; say.replaceChildren(`This device already holds ${n} saved session${n > 1 ? 's' : ''}. ${own.name ? 'This file is from another rider. ' : ''}Opening this profile replaces them, so save yours to a file first. `, b, ...(own.name ? [] : [' ', c])); say.scrollIntoView({ block: 'center' });
 };
-let unsaved = false; addEventListener('beforeunload', e => { if (unsaved) e.preventDefault(); });     // a finished analysis is not lost by a stray tap
-function home() { unsaved = false; stop = true; closeCam(); $('stickOn').checked = false; if (url) { URL.revokeObjectURL(url); url = null; v.removeAttribute('src'); v.load(); } drawHistory(); drawWho(); show('start', 'film', ...(history.length || store.get('profile', null)?.name || store.get('front', []).length ? ['history'] : [])); scrollTo(0, 0); }
+let fresh = false, unsaved = false; addEventListener('beforeunload', e => { if (unsaved) e.preventDefault(); });     // a finished analysis is not lost by a stray tap
+function home() { unsaved = false; stop = true; closeCam(); $('stickOn').checked = false; if (url) { URL.revokeObjectURL(url); url = null; v.removeAttribute('src'); v.load(); } drawHistory(); drawWho(); show('start', 'film', ...(history.length || store.get('profile', null)?.name || store.get('front', []).length ? ['history'] : [])); scrollTo(0, 0); if (fresh) saving.then(() => location.reload()); }
 
 /* ---------- try a change ---------- */
 const cranks = () => Array.from({ length: 13 }, (_, i) => 150 + 2.5 * i);
@@ -567,5 +576,9 @@ const pf = store.get('prefs', {}); $('crank').replaceChildren(...cranks().map(c 
 for (const k of ['bike', 'effort', 'len', 'crank']) if (pf[k]) $(k).value = pf[k];
 home(); if (location.hash === '#history' && !$('history').hidden) $('history').scrollIntoView(); Shared.offer($('getApp')); if (history.length) Shared.keep();
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+/* An app left open for days moves to the new version by itself, but never in the middle of something. Compares the version line of sw.js; Safari's own update check can hang. */
+{ let first = null; const look = () => fetch('sw.js', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const v = /V = '(\w+)'/.exec(t)?.[1]; if (!v) return; first ??= v; if (v === first) return; fresh = true;
+    if (!$('start').hidden && $('proForm').hidden && !$('proSay').textContent) saving.then(() => location.reload()); }).catch(() => {});
+  look(); addEventListener('visibilitychange', () => { if (!document.hidden) look(); }); }
 self.__app = { get S() { return S; }, get V() { return V; }, F };     // for the automated checks
 })();

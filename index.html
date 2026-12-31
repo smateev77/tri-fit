@@ -35,7 +35,7 @@
   </div>
   <figure id="figure"><div id="sum" hidden><span id="sumChip" class="chip"></span><b id="sumT"></b></div>
     <canvas id="shot" hidden role="img"></canvas><canvas id="hero" width="1280" height="980" role="img" aria-label="Drawing of a rider seen from the side, with the measured joints marked"></canvas>
-    <figcaption id="then" hidden><button type="button" id="older" aria-label="Earlier session">‹</button><b id="thenT" aria-live="polite"></b><button type="button" id="newer" aria-label="Later session">›</button></figcaption>
+    <p class="small" id="drawn" hidden>Drawing only: no picture of this session here.</p><figcaption id="then" hidden><button type="button" id="older" aria-label="Earlier session">‹</button><b id="thenT" aria-live="polite"></b><button type="button" id="newer" aria-label="Later session">›</button></figcaption>
     <ul id="tiles" hidden></ul><button type="button" id="more" hidden>See full details</button></figure>
 </section>
 <section id="history" hidden><div id="who" hidden><div id="whoPic"></div><div><h2 id="whoName"></h2><dl id="facts"></dl><p><button id="editPro">Edit profile</button></p></div></div>
@@ -54,9 +54,9 @@
   <p><button type="button" id="pastBack">Back</button></p>
   <h2 id="pastT"></h2><p id="pastS"></p>
   <div id="pastSum"><span id="pastChip" class="chip"></span><b id="pastN"></b></div>
-  <div id="pics"></div><p class="small" id="noPics">No pictures were kept with this session. New sessions keep four.</p>
-  <h3>Your angles</h3>
-  <table id="pastTable"><thead><tr><th>Angle</th><th>Yours</th><th><span class="key"><i class="band"></i>Target <i class="you"></i>You, with ±</span></th><th>Reading</th></tr></thead><tbody></tbody></table>
+  <div id="pics" tabindex="0" role="group" aria-label="Pictures from the video"></div><p class="small" id="noPics">This device has no pictures of this session. New sessions keep four. If you have a profile file saved with pictures, open it from the start page and they are added here.</p>
+  <h3>Your angles, one by one</h3>
+  <table id="pastTable"><thead><tr><th>Angle</th><th>Yours</th><th><span class="key"><i class="band"></i>Target <i class="you"></i>You, with ±</span></th><th>Reading</th><th>What it means</th></tr></thead><tbody></tbody></table>
   <p class="small" id="pastSince"></p>
   <div id="pastSay"><h3>The advice then</h3><p id="pastHead"></p><ol id="pastMoves"></ol></div>
   <div id="pastBike"><h3>The bike and the clip</h3><dl id="pastFacts"></dl></div>
