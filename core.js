@@ -12,13 +12,13 @@ const SEG = { torso:['Shoulder','Hip'], thigh:['Hip','Knee'], shank:['Knee','Ank
    raw = the wider band used until the rider has checked the points: 2 x rms error against hand-placed joints, 6 clips, 2 riders.
    real = smallest change between two clips of the same setup worth believing (same-day repeat clips differed up to this). */
 const METRICS = {
-  knee_extension: { label:'Knee bend, leg longest', allow:5, raw:8, real:3, segs:['thigh','shank'], where:'bottom' },
-  knee_flexion:   { label:'Knee bend, leg shortest', allow:4, real:3, segs:['thigh','shank'], where:'top' },
-  hip_closed:     { label:'Hip angle at its tightest', allow:8, real:5, segs:['torso','thigh'], where:'top' },
-  hip_open:       { label:'Hip angle, leg longest', allow:6, raw:10, real:5, segs:['torso','thigh'], where:'bottom' },
-  back_angle:     { label:'Back above horizontal', allow:6, real:3, segs:['torso'], where:'stroke' },
-  shoulder_angle: { label:'Shoulder, torso to upper arm', allow:5, real:5, segs:['torso','upperArm'], where:'stroke' },
-  arm_angle:      { label:'Elbow, inside angle', allow:5, real:5, segs:['upperArm','forearm'], where:'stroke' },
+  knee_extension: { label:'Knee, bottom of stroke', allow:5, raw:8, real:3, segs:['thigh','shank'], where:'bottom' },
+  knee_flexion:   { label:'Knee, top of stroke', allow:4, real:3, segs:['thigh','shank'], where:'top' },
+  hip_open:       { label:'Hip, bottom of stroke', allow:6, raw:10, real:5, segs:['torso','thigh'], where:'bottom' },
+  hip_closed:     { label:'Hip, top of stroke', allow:8, real:5, segs:['torso','thigh'], where:'top' },
+  back_angle:     { label:'Back', allow:6, real:3, segs:['torso'], where:'stroke' },
+  shoulder_angle: { label:'Shoulder', allow:5, real:5, segs:['torso','upperArm'], where:'stroke' },
+  arm_angle:      { label:'Elbow', allow:5, real:5, segs:['upperArm','forearm'], where:'stroke' },
 };
 const NAMES = Object.keys(METRICS);
 
@@ -241,14 +241,16 @@ function overall(m, band, T) {
 }
 /* What one angle means and what to do about it, in the same words and steps as advice() and coach(). o = {bike, checked, delta, real, rpm: [now, before]} */
 const ABOUT = {
-  knee_extension: ['Shows how far the leg straightens at the bottom. Saddle height sets it.', 'The leg opens enough without over-reaching, so leave the saddle height alone.', ['stays more bent than the range', 'raise the saddle 3 to 5 mm'], ['gets straighter than the range', 'lower the saddle 3 to 5 mm']],
-  knee_flexion: ['Shows how much the knee folds at the top. Crank length and saddle height set it.', 'The knee is not forced at the top, so the crank length suits you here.', ['folds more than the range', 'set the saddle height first, then look at a shorter crank'], ['folds less than the range', null]],
-  hip_closed: ['Shows how much room the hip has at the top of the stroke. Pad height and crank length set it.', 'The hip has enough room at the top of the stroke.', ['has more room than the range', null], ['closes a lot at the top', 'look at a crank 2.5 mm shorter or slightly higher pads']],
-  hip_open: ['Shows how far the hip opens at the bottom. It follows the saddle and your back.', 'The hip opens normally at the bottom of the stroke.', ['opens more than the range', 'set the saddle height and the back angle first, because this one follows them'], ['opens less than the range', 'set the saddle height and the back angle first, because this one follows them']],
-  back_angle: ['Shows how flat you are. Lower is usually more aero, if you can hold it.', 'Your back is as flat as the range asks, so leave the FRONT alone.', ['is more upright than the range', 'lower the FRONT 5 mm'], ['is flatter than the range', 'raise the FRONT 5 mm, unless you hold this position easily']],
-  shoulder_angle: ['Shows how far the arms reach forward. Pad reach sets it.', 'Your upper arms carry you well, so leave the pad reach alone.', ['reaches further forward than the range', 'move the pads 5 mm back'], ['is tucked further back than the range', 'move the pads 5 mm forward']],
-  arm_angle: ['Shows how open the elbow is. The tilt and length of the extensions set it.', 'The elbow is bent comfortably, so leave the extensions alone.', ['is more open than the range', 'tilt the extensions up a little or bring the grips closer'], ['is more closed than the range', 'tilt the extensions down a little or move the grips further away']] };
+  knee_extension: ['How bent the knee still is at the bottom of the stroke. 0° would be a straight leg. Saddle height sets it.', 'The leg opens enough without over-reaching, so leave the saddle height alone.', ['stays more bent than the range', 'raise the saddle 3 to 5 mm'], ['gets straighter than the range', 'lower the saddle 3 to 5 mm']],
+  knee_flexion: ['How far the knee folds at the top of the stroke. A higher number is a tighter fold. Crank length and saddle height set it.', 'The knee is not forced at the top of the stroke, so the crank length suits you here.', ['folds more than the range', 'set the saddle height first, then look at a shorter crank'], ['folds less than the range', null]],
+  hip_closed: ['The angle between your body and your thigh at the top of the stroke. A lower number is tighter. Pad height and crank length set it.', 'The hip has enough room at the top of the stroke.', ['has more room than the range', null], ['closes a lot at the top of the stroke', 'look at a crank 2.5 mm shorter or slightly higher pads']],
+  hip_open: ['The angle between your body and your thigh at the bottom of the stroke. It follows the saddle and your back.', 'The hip opens normally at the bottom of the stroke.', ['opens more than the range', 'set the saddle height and the back angle first, because this one follows them'], ['opens less than the range', 'set the saddle height and the back angle first, because this one follows them']],
+  back_angle: ['How far your back is from flat. 0° would be level with the ground. Lower is usually more aero, if you can hold it.', 'Your back is as flat as the range asks, so leave the FRONT alone.', ['is more upright than the range', 'lower the FRONT 5 mm'], ['is flatter than the range', 'raise the FRONT 5 mm, unless you hold this position easily']],
+  shoulder_angle: ['The angle between your body and your upper arm. A higher number is a longer reach. Pad reach sets it.', 'Your upper arms carry you well, so leave the pad reach alone.', ['reaches further forward than the range', 'move the pads 5 mm back'], ['is tucked further back than the range', 'move the pads 5 mm forward']],
+  arm_angle: ['The bend of the elbow. 180° would be a straight arm. The tilt and length of the extensions set it.', 'The elbow is bent comfortably, so leave the extensions alone.', ['is more open than the range', 'tilt the extensions up a little or bring the grips closer'], ['is more closed than the range', 'tilt the extensions down a little or move the grips further away']] };
 const PART = { knee_extension: 'leg', knee_flexion: 'knee', hip_closed: 'hip', hip_open: 'hip', back_angle: 'back', shoulder_angle: 'upper arm', arm_angle: 'elbow' };
+/* only what the angle is, without what sets it */
+const meaning = n => ABOUT[n][0].replace(/ [^.]*(sets? it|and your back)\.$/, '');
 function explain(n, value, band, t, o = {}) {
   const [what, fine, high, low] = ABOUT[n], vd = verdict(value, band, t?.lo, t?.hi).split(' ').pop(), [is, fix] = value > t?.hi ? high : low, tt = !o.bike || o.bike === 'tt', by = vd === 'none' ? 0 : Math.max(1, Math.round(value > t.hi ? value - t.hi : t.lo - value));
   let say = vd === 'none' ? 'There is no agreed target for this one on your kind of bike. Watch how it changes between sessions.' : vd === 'inside' ? fine
@@ -265,7 +267,7 @@ function advice(r, target, chk) {
   if (chk.some(c => !c.ok)) return { act: false, head: 'Fix the video before you touch the bike', text: 'At least one check of the clip failed, so these angles are not a safe basis for a change. Film again or correct the points first.' };
   if (v === 'outside' && !r.reviewed) return { act: false, head: 'Check the joints before you move the saddle', text: 'The knee angle looks outside your target. Go to Check points and look through the four pictures for a point that is clearly wrong.' };
   if (v === 'outside') { const up = k.value > target.hi;
-    return { act: true, head: `${up ? 'Raise' : 'Lower'} the saddle 3 to 5 mm, then film again`, text: `Your knee is ${up ? 'more bent' : 'straighter'} than your target when the leg is longest, by more than the measuring error. Change nothing else, ride it easy, and repeat the clip from the same camera spot.` }; }
+    return { act: true, head: `${up ? 'Raise' : 'Lower'} the saddle 3 to 5 mm, then film again`, text: `Your knee is ${up ? 'more bent' : 'straighter'} than your target at the bottom of the stroke, by more than the measuring error. Change nothing else, ride it easy, and repeat the clip from the same camera spot.` }; }
   if (v === 'borderline') return { act: false, head: 'Too close to call, so leave the saddle alone', text: 'The knee angle is just past your target, but by less than the measuring error. Repeat the clip on another day; if it lands on the same side again, try 3 mm.' };
   if (v === 'none') return { act: false, head: 'No knee target set', text: 'Enter a target for the knee to get a saddle-height suggestion.' };
   return { act: false, head: 'No saddle-height change needed', text: 'The knee angle sits in your target. If something hurts, that matters more than any angle here.' };
@@ -283,7 +285,7 @@ const AHEAD = { ok: 44.5 };                    // where a commercial service sta
 function coach(r, T, ready) {
   const out = [], M = r.metrics, st = n => { const t = T[n]; if (!t) return ['none', 0]; const v = verdict(M[n].value, M[n].band, t.lo, t.hi); return [v === 'outside' ? 'change' : v === 'borderline' ? 'close' : 'ok', M[n].value > t.hi ? 1 : M[n].value < t.lo ? -1 : 0]; };
   const far = n => { const t = T[n], v = M[n].value; return Math.max(v - t.hi, t.lo - v) > 10 ? 10 : 5; }, add = (key, state, mm, why) => out.push({ key, state: state === 'change' && !ready ? 'check' : state, mm, why });
-  const [hs, hd] = st('knee_extension'); add('saddleY', hs, hd * (hd ? far('knee_extension') : 0), hd > 0 ? 'your knee stays too bent when the leg is longest' : hd < 0 ? 'your leg gets too straight' : 'the knee angle with the leg longest is in range');
+  const [hs, hd] = st('knee_extension'); add('saddleY', hs, hd * (hd ? far('knee_extension') : 0), hd > 0 ? 'your knee stays too bent at the bottom of the stroke' : hd < 0 ? 'your leg gets too straight' : 'the knee angle at the bottom of the stroke is in range');
   const a = kneeAhead(r), over = a - AHEAD.ok, off = hs === 'change'; if (off) add('saddleX', 'wait', 0, 'saddle height changes this, so set that first');
   else add('saddleX', over > 0 ? 'hint' : 'ok', over > 0 ? -5 : 0, over > 0 ? 'your knee goes far ahead of your ankle' : 'the knee stays well placed over the ankle');
   const wait = off, w = 'set the saddle first, it moves your whole upper body';
@@ -368,7 +370,7 @@ function plan(r, track, targets, chk, o) {
     if (key === 'saddleTilt') row.say = 'A video can\'t judge this. Start level or slightly nose down; tilt only for pressure or sliding, then recheck saddle height.';
     else if (key === 'padTilt') { const A = r.metrics.arm_angle, T = targets.arm_angle, out = T && verdict(A.value, A.band, T.lo, T.hi) === 'outside';
       row.say = 'Set by comfort at the wrists and neck. No agreed angle.' + (!out ? '' : A.value < T.lo ? ' Your elbow is bent more than the range. Higher hands are often faster, so lower them only if your arms feel cramped.' : ' Your elbow is straighter than the range. Raising the hands a little bends it.'); }
-    else if (vd === 'none') row.say = key === 'crank' ? 'Worth a look if your hips feel pinched at the top. See the crank lengths compared.' : `Leave it, or set a target for "${METRICS[n].label.toLowerCase()}" in Results, Change the targets.`;
+    else if (vd === 'none') row.say = key === 'crank' ? 'Worth a look if your hips feel pinched at the top of the stroke. See the crank lengths compared.' : `Leave it, or set a target for "${METRICS[n].label.toLowerCase()}" in Results, Change the targets.`;
     else if (vd !== 'outside') row.say = vd === 'borderline' ? 'Too close to call. Leave it.' : 'Leave it. The angle is in your target.';
     else if (!ready) row.say = 'Looks outside your target. Confirm the points and pass the clip checks first.';
     else { const low = v.value < t.lo, x = solve(r, track, o, key, n, low ? t.lo : t.hi, key === 'crank' ? 20 : 60);
@@ -510,6 +512,6 @@ function mergeProfile(here, file) {
   const front = [...here.front, ...file.front.filter(q => !here.front.some(s => s.id === q.id))]; added += front.length - here.front.length;
   return { history: history.sort((a, b) => b.id - a.id).slice(0, 60), front: front.sort((a, b) => b.id - a.id).slice(0, 60), added };
 }
-root.Fit = { figure, overall, explain, mergeProfile, bandOf, readShots, readProfile, harmonic, improve, sameSide, sample, learnSticker, findSticker, coach, kneeAhead, impossible, AHEAD, posture, HOLD, used, kneePictures, kneeMarks, TRUST, foot, seat, keepMarks, useMarks, FOOT_REAL, SEAT_REAL, KP, JOINTS, MOVABLE, SEG, METRICS, NAMES, analyse, keyframes, verdict, checks, advice, synth, shiftAt, applyMarks, simulate, saddleFor, crankAdj, crankTable, plan, solve, STEPS, scaleFromCrank, twoLink, angle, pickSide, median, mean };
+root.Fit = { figure, overall, explain, meaning, mergeProfile, bandOf, readShots, readProfile, harmonic, improve, sameSide, sample, learnSticker, findSticker, coach, kneeAhead, impossible, AHEAD, posture, HOLD, used, kneePictures, kneeMarks, TRUST, foot, seat, keepMarks, useMarks, FOOT_REAL, SEAT_REAL, KP, JOINTS, MOVABLE, SEG, METRICS, NAMES, analyse, keyframes, verdict, checks, advice, synth, shiftAt, applyMarks, simulate, saddleFor, crankAdj, crankTable, plan, solve, STEPS, scaleFromCrank, twoLink, angle, pickSide, median, mean };
 if (typeof module !== 'undefined') module.exports = root.Fit;
 })(typeof self !== 'undefined' ? self : globalThis);

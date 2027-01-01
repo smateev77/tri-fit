@@ -22,7 +22,7 @@ and `mac/Tri Fit.command` starts the page with it at http://127.0.0.1:8765/. Wit
 3. The rider checks four pictures of one stroke and drags any wrong point. A correction applies near that crank position
    and fades towards the next picture, so a hip that is only wrong at the top is only corrected there.
    "Check the knee in nine taps" goes further for the angle that sets saddle height: hip, knee and ankle in three pictures
-   with the leg longest, the automatic points hidden, the three corrections averaged. If the pictures disagree, the ± widens.
+   at the bottom of the stroke, the automatic points hidden, the three corrections averaged. If the pictures disagree, the ± widens.
    Taps on a bare picture move the point half way and half the gap is added to the ±; taps on stickers count in full.
    Two better sources can replace the automatic points; the page shows them side by side and says which one is in use:
    - **Stickers.** The page explains where they go and how to feel for the bones. After the joints are found the rider taps each
@@ -30,7 +30,7 @@ and `mac/Tri Fit.command` starts the page with it at http://127.0.0.1:8765/. Wit
    - **Slow check** (Mac only). Meta's Sapiens2 reads 60 pictures spread over the crank circle. The gap to the automatic points is
      fitted around the circle and applied to the whole clip. The pictures go to a small program on the same Mac, nowhere else.
    Aerobar ranges were set on automatic points, so with another source they move by the gap between the two, except the knee
-   with the leg longest, whose range comes from studies that used stickers.
+   at the bottom of the stroke, whose range comes from studies that used stickers.
 4. If the rider changes position for two strokes or more (hands lifted, sitting up), the page says when and leaves those
    strokes out. If no position lasts for 60% of the clip, it asks for another piece instead.
 5. `core.js` computes seven angles per stroke, an error band and clip-quality checks.
@@ -73,7 +73,7 @@ How well it reads (openly licensed race photos from the internet, not trainer cl
 The strong model's outlines were checked by eye only. **Not tested:** a real front clip on a trainer, a rider of known area, or any rider with a measured drag area.
 
 ## Looking back at a session
-Saving a session keeps its angles with their errors, the targets, the advice, the clip checks and four still pictures, all in the browser (pictures in IndexedDB). The start page shows the last one on one screen: the verdict, which is the worst reading of all angles that have a target, the picture with the leg longest, and the seven angles. "See full details" opens the ranges, all four pictures, the advice and the checks. A session saved before this existed shows the drawn rider and is judged by today's targets.
+Saving a session keeps its angles with their errors, the targets, the advice, the clip checks and four still pictures, all in the browser (pictures in IndexedDB). The start page shows the last one on one screen: the verdict, which is the worst reading of all angles that have a target, the picture at the bottom of the stroke, and the seven angles. "See full details" opens the ranges, all four pictures, the advice and the checks. A session saved before this existed shows the drawn rider and is judged by today's targets.
 
 ## Moving a profile between devices
 "Save profile to a file" on the start page writes the saved sessions and settings, never a video, to one JSON file. The four still pictures of the last 10 sessions go along unless you untick them. "Open a saved profile" on another device puts them back and replaces what was there, after asking. Name, bike details and next step can be edited on the start page. So can the avatar: colours for skin, kit, helmet and bike, or a photo, which stays on the device and in the file you save. With saved sessions the start page greets the rider by name, and its drawn rider takes the angles of the chosen session: back, shoulder and elbow exactly, knee and hip within a few degrees. A new clip is compared with the last session on the same kind of bike unless you pick another. A profile file holds personal data: do not commit one.
@@ -112,10 +112,10 @@ Coloured dots 5 to 7 px wide were painted into two real clips on all six joints,
 compression, 5 to 23 mm away from the automatic points. After one tap each they were found in 83 to 100% of the pictures, half of
 them within 1.4 px.
 
-| Clip | Knee, leg longest: automatic | stickers | painted truth | Largest error, any angle |
+| Clip | Knee, bottom of stroke: automatic | stickers | painted truth | Largest error, any angle |
 |---|---|---|---|---|
 | Pink dots, light shorts | 39.5° | 44.7° | 44.7° | 0.9° (elbow) |
-| Green dots, dark room | 36.7° | 42.8° | 42.7° | 0.7° (knee, leg shortest) |
+| Green dots, dark room | 36.7° | 42.8° | 42.7° | 0.7° (knee, top of stroke) |
 
 This proves the following, not the placing. No clip with real stickers has been tested yet. Half a centimetre of misplacement at the
 knee is still about 2°.
@@ -123,7 +123,7 @@ knee is still about 2°.
 ### Slow check: is a sample enough?
 
 One clip, 240 pictures all read by Sapiens2: angles from a sample of 24 to 96 pictures were within 1.2° of the angles from all of them
-(60 pictures: 0.8° at the knee with the leg longest).
+(60 pictures: 0.8° at the knee at the bottom of the stroke).
 
 ## How accurate is it?
 
@@ -167,7 +167,7 @@ Millimetres from the crank length alone: about ±6%. The wheelbase is more exact
 
 Five real before-and-after pairs, one rider, predicted / measured change in degrees:
 
-| Change | Tightest hip | Shoulder | Knee, leg longest |
+| Change | Hip, top of stroke | Shoulder | Knee, bottom of stroke |
 |---|---|---|---|
 | Saddle 10 mm back | -1.3 / +2.4 | +2.2 / -2.3 | -0.3 / -0.6 |
 | Saddle 10 mm forward, 7° less nose-down, pads 5 mm up | +1.5 / +1.0 | -1.7 / +6.4 | -7.3 / -8.4 |
