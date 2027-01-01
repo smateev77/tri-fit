@@ -4,7 +4,7 @@
 'use strict';
 const N = 512;
 /* Distance from the front hub back to each part of the rider, metres, for a rider on aerobars. A thing nearer the camera looks bigger. */
-const DEPTH = { hub: 0, pads: .47, head: .5, shoulder: .62, body: .6, knee: .8 };
+const DEPTH = { hub: 0, pads: .47, head: .5, shoulder: .62, body: .6, knee: .8, ankle: .55 };
 /* Frontal area of a bicycle without rider: 0.117 to 0.124 m2 in every position (Heil 2002). */
 const BIKE = .12;
 /* Drag coefficient of rider plus bike. .62 = one rider in a tunnel in the time-trial position (Defraeye 2010, 0.211 / 0.34).
@@ -69,13 +69,20 @@ function summary(reads, mm, z) {
   return { n: reads.length, area, areaSd: reads.length > 1 ? sd(A) : null, headShare: g('head') / g('area'), upper: mean(reads.map(r => r.upper * mm * mm / 1e6)), up: g('up') * at('head'), shoulders: g('shoulders') * at('shoulder'), width: g('width') * at('shoulder'),
     elbows: g('elbows') * at('pads'), hands: g('hands') * at('pads'), face: g('face') * at('pads'), ratio: g('elbows') * at('pads') / (g('shoulders') * at('shoulder')), tilt: g('tilt'), off: g('off') * at('head') };
 }
+/* How far the knee is inside (+) or outside (-) the ankle while that leg pushes down, mm; null when the clip is too short. The middle between
+   the two ankles stands for the middle of the bike. Rough: two automatic points and two assumed distances from the camera. */
+function inward(T, px, z, leg) {
+  const at = p => px * (z + DEPTH[p]) / (z + DEPTH.body), c = (med(T.P.map(p => p.LAnkle[0])) + med(T.P.map(p => p.RAnkle[0]))) / 2, k = T.P.map(p => p[leg + 'Knee']), a = T.P.map(p => p[leg + 'Ankle']), y = k.map(p => p[1]), lo = q(y, .2), hi = q(y, .8), v = [];
+  for (let i = 1; i < k.length - 1; i++) if (y[i + 1] > y[i - 1] && y[i] > lo && y[i] < hi) v.push(Math.abs(a[i][0] - c) * at('ankle') - (k[i][0] - c) * Math.sign(a[i][0] - c) * at('knee'));
+  return v.length < 8 ? null : med(v);
+}
 /* movement through the clip. T = {t, P:[frame][name][x,y]} in picture pixels, px = mm per picture pixel at the body */
 function motion(T, px, z) {
   if (T.t.length < 20) return null; const at = p => px * (z + DEPTH[p]) / (z + DEPTH.body), col = (n, d) => T.P.map(p => p[n][d]);
   const calm = a => a.map((v, i) => v - med(a.slice(Math.max(0, i - 15), i + 16)));                 // leave slow drift out of the bobbing
   const kn = n => { const x = col(n, 0); return (q(x, .95) - q(x, .05)) * at('knee'); };
   const hx = col('Nose', 0), hy = col('Nose', 1);
-  return { bob: Math.hypot(sd(calm(hx)), sd(calm(hy))) * at('head'), drift: (q(hy, .95) - q(hy, .05)) * at('head'), kneeL: kn('LKnee'), kneeR: kn('RKnee'), knees: Math.abs(med(col('LKnee', 0)) - med(col('RKnee', 0))) * at('knee') };
+  return { bob: Math.hypot(sd(calm(hx)), sd(calm(hy))) * at('head'), drift: (q(hy, .95) - q(hy, .05)) * at('head'), kneeL: kn('LKnee'), kneeR: kn('RKnee'), knees: Math.abs(med(col('LKnee', 0)) - med(col('RKnee', 0))) * at('knee'), trackL: inward(T, px, z, 'L'), trackR: inward(T, px, z, 'R') };
 }
 /* Pictures spread evenly over the pedal stroke: half with the left knee going up, half going down, at even steps of height. */
 function spread(T, n) {

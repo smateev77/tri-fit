@@ -16,6 +16,8 @@ Tri Fit: third-party parts
    33-43 degrees at low intensity, 30-40 degrees at high intensity, measured while pedalling, at the bottom of the stroke.
    Back and shoulder targets are fitters' rules of thumb, not study results.
 
+4. Cleats: no third-party code. The studies behind the advice are linked on the page and listed in cleats-core.js.
+
 ---------------- MIT License (ONNX Runtime) ----------------
 MIT License
 

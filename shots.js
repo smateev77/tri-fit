@@ -7,8 +7,8 @@ const ask = async (mode, f) => { const db = await open(); return new Promise((ok
 /* every call may fail (private window, full disk): the session is then simply without pictures */
 const get = id => ask('readonly', s => s.get(id)).catch(() => null), put = shot => ask('readwrite', s => s.put(shot)).then(() => true, () => false);
 const ids = () => ask('readonly', s => s.getAllKeys()).then(a => a || [], () => []), drop = id => ask('readwrite', s => s.delete(id)).catch(() => { }), clear = () => ask('readwrite', s => s.clear()).catch(() => { });
-/* only pictures of sessions that still exist */
-const tidy = async keep => { for (const id of await ids()) if (!keep.includes(id)) await drop(id); };
+/* only pictures of sessions that still exist; soles have an id in letters and are looked after by the Cleats page */
+const tidy = async keep => { for (const id of await ids()) if (typeof id === 'number' && !keep.includes(id)) await drop(id); };
 const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 const TINT = { inside: ['#1b7a3d', '#fff'], borderline: ['#f5a21b', '#111a20'], outside: ['#d3202f', '#fff'], none: ['#111a20', '#fff'] };
 const LINES = [['Shoulder', 'Hip', 'Knee', 'Ankle'], ['Ankle', 'Heel', 'BigToe'], ['Shoulder', 'Elbow', 'Wrist']];

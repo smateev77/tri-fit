@@ -494,6 +494,8 @@ const report = v => v && typeof v === 'object' ? { head: String(v.head || '').sl
 /* the pictures in a rider's file: four to a session, each with the places of the joints */
 const readShots = j => (Array.isArray(j?.shots) ? j.shots : []).slice(0, 10).filter(s => s && Number.isFinite(s.id) && [s.pics, s.pts].every(a => Array.isArray(a) && a.length === 4) && s.pics.every(p => jpeg(p, 6e5)) && s.pts.every(p => p && JOINTS.every(n => Array.isArray(p[n]) && p[n].length === 2 && p[n].every(Number.isFinite))))
   .map(s => ({ id: s.id, pics: s.pics, pts: s.pts.map(p => Object.fromEntries(JOINTS.map(n => [n, p[n]]))) }));
+/* pictures of soles: one or two to a cleat check */
+const readSoles = j => (Array.isArray(j?.soles) ? j.soles : []).slice(0, 10).filter(s => s && /^c\d+$/.test(s.id)).map(s => ({ id: s.id, ...(jpeg(s.L, 6e5) && { L: s.L }), ...(jpeg(s.R, 6e5) && { R: s.R }) })).filter(s => s.L || s.R);
 const picture = v => jpeg(v, 9e4) ? v : undefined;
 /* A rider's file: saved sessions and settings that move between devices. Anything unexpected is dropped; a wrong file throws. */
 const PREFS = { prefs: ['bike', 'effort', 'crank', 'len'], frontPrefs: ['dist', 'tyre', 'kg', 'helmet', 'watts', 'gear', 'km'] };
@@ -503,15 +505,16 @@ function readProfile(j) {
   const rows = list(j.history).filter(h => h && ok(h.id) && h.metrics && NAMES.every(n => ok(h.metrics[n]))).map(h => ({ ...h, name: str(h.name, 80), note: str(h.note, 200), setup: str(h.setup, 300), advice: str(h.advice, 300), foot: Array.isArray(h.foot) && h.foot.length === 4 && h.foot.every(ok) ? h.foot : undefined, seat: h.seat && ok(h.seat.angle) ? h.seat : null,
     bands: h.bands && NAMES.every(n => ok(h.bands[n])) ? h.bands : undefined, targets: h.targets && NAMES.every(n => h.targets[n] === null || (ok(h.targets[n]?.lo) && ok(h.targets[n]?.hi))) ? h.targets : undefined, report: report(h.report) }));
   const front = list(j.front).filter(s => s && ok(s.id) && ok(s.cda) && s.m && ok(s.m.area)), keep = k => Object.fromEntries(Object.entries(j[k] || {}).filter(([q, v]) => PREFS[k].includes(q) && ['string', 'number'].includes(typeof v)));
-  return { profile: { name: str(j.name, 60), facts: list(j.facts).filter(f => Array.isArray(f) && f.length === 2).map(f => f.map(v => str(String(v), 160))), next: str(j.next, 600), look: colours(j.look), photo: picture(j.photo) }, history: uniq(rows).sort((a, b) => b.id - a.id), front: uniq(front), prefs: keep('prefs'), frontPrefs: keep('frontPrefs'), frontCd: ok(j.frontCd?.cda) && ok(j.frontCd?.area) ? j.frontCd : null };
+  return { profile: { name: str(j.name, 60), facts: list(j.facts).filter(f => Array.isArray(f) && f.length === 2).map(f => f.map(v => str(String(v), 160))), next: str(j.next, 600), look: colours(j.look), photo: picture(j.photo) }, history: uniq(rows).sort((a, b) => b.id - a.id), front: uniq(front), cleats: root.Cleats ? uniq(root.Cleats.readCleats(j.cleats)) : [], prefs: keep('prefs'), frontPrefs: keep('frontPrefs'), frontCd: ok(j.frontCd?.cda) && ok(j.frontCd?.area) ? j.frontCd : null };
 }
 /* The same rider's file opened where sessions already exist: nothing here is lost or overwritten, only missing things are added. */
 function mergeProfile(here, file) {
   let added = 0; const history = here.history.map(h => { const q = file.history.find(q => q.id === h.id); return q ? { ...q, ...Object.fromEntries(Object.entries(h).filter(e => e[1] != null && e[1] !== '')) } : h; });
   for (const q of file.history) if (!history.some(h => h.id === q.id)) { history.push(q); added++; }
   const front = [...here.front, ...file.front.filter(q => !here.front.some(s => s.id === q.id))]; added += front.length - here.front.length;
-  return { history: history.sort((a, b) => b.id - a.id).slice(0, 60), front: front.sort((a, b) => b.id - a.id).slice(0, 60), added };
+  const cleats = [...(here.cleats || []), ...(file.cleats || []).filter(q => !(here.cleats || []).some(s => s.id === q.id))]; added += cleats.length - (here.cleats || []).length;
+  return { cleats: cleats.sort((a, b) => b.id - a.id).slice(0, 30), history: history.sort((a, b) => b.id - a.id).slice(0, 60), front: front.sort((a, b) => b.id - a.id).slice(0, 60), added };
 }
-root.Fit = { figure, overall, explain, meaning, mergeProfile, bandOf, readShots, readProfile, harmonic, improve, sameSide, sample, learnSticker, findSticker, coach, kneeAhead, impossible, AHEAD, posture, HOLD, used, kneePictures, kneeMarks, TRUST, foot, seat, keepMarks, useMarks, FOOT_REAL, SEAT_REAL, KP, JOINTS, MOVABLE, SEG, METRICS, NAMES, analyse, keyframes, verdict, checks, advice, synth, shiftAt, applyMarks, simulate, saddleFor, crankAdj, crankTable, plan, solve, STEPS, scaleFromCrank, twoLink, angle, pickSide, median, mean };
+root.Fit = { figure, overall, explain, meaning, mergeProfile, bandOf, readShots, readSoles, readProfile, harmonic, improve, sameSide, sample, learnSticker, findSticker, coach, kneeAhead, impossible, AHEAD, posture, HOLD, used, kneePictures, kneeMarks, TRUST, foot, seat, keepMarks, useMarks, FOOT_REAL, SEAT_REAL, KP, JOINTS, MOVABLE, SEG, METRICS, NAMES, analyse, keyframes, verdict, checks, advice, synth, shiftAt, applyMarks, simulate, saddleFor, crankAdj, crankTable, plan, solve, STEPS, scaleFromCrank, twoLink, angle, pickSide, median, mean };
 if (typeof module !== 'undefined') module.exports = root.Fit;
 })(typeof self !== 'undefined' ? self : globalThis);

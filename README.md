@@ -72,6 +72,23 @@ How well it reads (openly licensed race photos from the internet, not trainer cl
 
 The strong model's outlines were checked by eye only. **Not tested:** a real front clip on a trainer, a rider of known area, or any rider with a measured drag area.
 
+## Cleats
+
+`cleats.html`, `cleats.js` (page) and `cleats-core.js` (maths and advice). One photo of each sole, taken from straight above with tape on the two ball
+joints. No model is needed.
+
+1. **Six taps per sole:** tip, heel, big toe joint, little toe joint, and the two axle marks on the cleat. The shoe size gives the millimetres (length = EU size x 6.67).
+2. **Measures:** where the pedal axle crosses the foot compared with the middle between the two joints, the turn of the cleat against the line from heel to tip
+   (the method used on 37 racing cyclists, Ramos-Ortega 2014), its place across the foot, and the left-right difference.
+3. **Verdict:** between the two joints is in range, up to 5 mm past one is borderline (the error of finding a joint through a shoe), further is outside. These limits are
+   the usual fitting rule plus our own error, not a study result. Turn and side to side get no verdict, because no study gives a best value.
+4. **Advice** is mostly "leave it". A cleat is moved back, 5 mm at most at a time, when it sits ahead of the big toe joint, or for foot pain or a sore Achilles tendon. A sore knee
+   stops all advice to change something. No wedges. Every step names its studies and says how weak they are.
+5. **Side view:** a cleat can't be placed from it. Fitted to two clips of the same shoes, the axle came out 24 mm apart. Its angle "Knee, bottom of stroke" does decide
+   whether the saddle should follow the cleat. **Front view:** knee inside or outside the ankle while pushing. Rough, and studies disagree on whether it matters, so it is shown and never decides.
+
+Tested on drawn soles with known values. **Not tested:** photos of real shoes, repeat photos of the same shoe, and the front knee reading on a real clip.
+
 ## Looking back at a session
 Saving a session keeps its angles with their errors, the targets, the advice, the clip checks and four still pictures, all in the browser (pictures in IndexedDB). The start page shows the last one on one screen: the verdict, which is the worst reading of all angles that have a target, the picture at the bottom of the stroke, and the seven angles. "See full details" opens the ranges, all four pictures, the advice and the checks. A session saved before this existed shows the drawn rider and is judged by today's targets.
 

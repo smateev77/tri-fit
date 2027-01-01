@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self'; img-src 'self' blob: data:; media-src blob:; connect-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Tri Fit: cleats</title>
+<meta name="description" content="Check where your cleats sit from a photo of each sole. Everything runs in your browser.">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#ffffff"><meta name="theme-color" media="(prefers-color-scheme:dark)" content="#10171d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-title" content="Tri Fit">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="cleats">
+<header>
+  <a href="./" class="brand"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M8 9 18 12 15 21 23 25" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="9" r="3"/><circle cx="18" cy="12" r="3"/><circle cx="15" cy="21" r="3"/><circle cx="23" cy="25" r="3"/></svg>Tri Fit</a>
+  <nav class="views" aria-label="View"><a href="./">Side view</a><a href="front.html">Front view</a><a href="cleats.html" aria-current="page">Cleats</a></nav><a id="me" href="./#history" hidden></a>
+</header>
+<main>
+<section id="start">
+  <div class="lead">
+    <h1>Check where your cleats sit</h1>
+    <p>Take one photo of each sole. Mark six points, answer a few questions, and see where the pedal pushes under your foot, and whether anything is worth changing.</p>
+    <div class="row"><label class="btn main" for="fileL">Choose a photo of the left sole</label><input class="sr" type="file" id="fileL" accept="image/*"><label class="btn" for="fileR">Right sole</label><input class="sr" type="file" id="fileR" accept="image/*"></div>
+    <p class="small" id="fileErr" role="alert"></p>
+    <p class="small">Nothing is uploaded. <button type="button" class="link" id="example">See an example</button></p>
+  </div>
+  <canvas id="heroC" width="840" height="900" role="img" aria-label="Two soles seen from below. A green band runs between the big toe joint and the little toe joint, and a line shows where the pedal axle crosses"></canvas>
+</section>
+<section id="history" hidden><h2>Cleat checks saved on this device</h2><ul id="hist"></ul></section>
+<section id="film">
+  <h2>How to take the photos</h2>
+  <div class="tips"><svg class="setup" viewBox="0 0 420 190" role="img" aria-label="Seen from the side: the shoe lies with its sole up, and the phone is held level about one metre straight above it"><path class="cone" d="M210 30 90 160h240z"/><path class="ln" d="M210 34v104"/><rect class="ph" x="176" y="18" width="68" height="10" rx="3"/><path class="rd" d="M120 164c0-16 12-20 40-18l118 2c20 0 30 6 30 14 0 6-6 8-14 8H134c-10 0-14-2-14-6z"/><path class="wh" d="M222 138h46v9h-46z"/><path class="ln" d="M60 172h300"/><text x="222" y="86">about 1 m</text><text x="276" y="140">cleat</text></svg><dl>
+    <div><dt>1. Find the big toe joint</dt><dd>Put the shoe on. Lift your big toe: the joint is the bump on the inner edge of the foot where the toe bends. Stick tape on the edge of the sole there.</dd></div>
+    <div><dt>2. Find the little toe joint</dt><dd>It is the bump on the outer edge, 1 to 3 cm further back. Stick tape there too. These two marks decide how good the result is.</dd></div>
+    <div><dt>3. Shoe off, sole up</dt><dd>Lay it on the floor in good light. Both pieces of tape must show from above.</dd></div>
+    <div><dt>4. Photo from straight above</dt><dd>Hold the phone level, about 1 m up, at 2× zoom. The whole shoe must be in the picture, from the tip to the heel.</dd></div>
+  </dl></div>
+  <p class="note">Why a photo? A side-on video can’t show where a cleat sits: in our own test, two clips of the same shoes gave places 24 mm apart. Your side view and front view still help, and the results here use them.</p>
+</section>
+<section id="points" hidden>
+  <h2 id="markT"></h2>
+  <div class="desk">
+    <div class="stage"><canvas id="sole" tabindex="0" aria-label="Photo of the sole. Tap to place a point, drag to move it, arrow keys move the last one"></canvas><canvas id="loupe" width="300" height="300" hidden></canvas></div>
+    <div>
+      <p id="prompt" aria-live="polite"></p>
+      <ol id="dots"></ol>
+      <ul id="faults" aria-live="polite"></ul>
+      <div class="row"><button type="button" id="undo">Undo last point</button><label class="btn" for="other">Another photo</label><input class="sr" type="file" id="other" accept="image/*"></div>
+      <form id="kit"><div class="pair wide"><label>Pedals<select id="type"><option value="road">Shimano SPD-SL, Look Keo</option><option value="two">Two bolts (SPD)</option><option value="play">Speedplay, Wahoo</option></select></label>
+        <label>Shoe size (EU)<input id="eu" type="number" min="20" max="55" step="0.5" inputmode="decimal" value="43" required></label></div></form>
+      <div class="row"><label class="btn main" id="nextL" for="nextF">Now the right sole</label><input class="sr" type="file" id="nextF" accept="image/*"><button type="button" id="toAsk">Go on without it</button></div>
+      <p class="small" id="markErr" role="alert"></p>
+    </div>
+  </div>
+</section>
+<section id="ask" hidden>
+  <h2>A few questions</h2>
+  <form id="askF">
+    <fieldset><legend>Does anything bother you on the bike?</legend>
+      <label class="tick"><input type="checkbox" id="ball"> Numb or burning under the ball of the foot</label>
+      <label class="tick"><input type="checkbox" id="calf"> Sore Achilles tendon or calf</label>
+      <label class="tick"><input type="checkbox" id="knee"> Sore knee</label></fieldset>
+    <fieldset><legend>Can your heel move in and out?</legend><p class="small">Clip in, pedal level in front, and turn your heel gently towards the bike and away from it. Stop before you unclip.</p>
+      <div class="pair wide"><label>Left foot<select id="floatL"></select></label><label>Right foot<select id="floatR"></select></label></div></fieldset>
+    <label>What changed since last time?<input id="note" maxlength="80" placeholder="Cleats 5 mm back"></label>
+    <div class="row"><button class="main">See results</button><button type="button" id="back">Back to the photos</button></div>
+  </form>
+</section>
+<section id="result" hidden>
+  <div id="sum"><b class="chip" id="sumChip"></b><span id="sumSay"></span></div>
+  <div id="both"></div>
+  <ul id="tiles"></ul>
+  <p class="small" id="readSay"></p>
+  <div class="row act"><button id="save" class="main">Save this check</button><button id="edit">Move the points</button><button id="again">New check</button></div>
+  <p class="small" id="saved" aria-live="polite"></p>
+  <h2>What to do, in this order</h2><p id="how"></p>
+  <ol id="todo"></ol>
+  <details id="leave"><summary id="leaveT"></summary><ul id="stay"></ul></details>
+  <div id="fromVideos"><h2>From your videos</h2><ul id="links"></ul></div>
+  <div class="folds">
+    <details><summary>All measures</summary><table id="table"><thead><tr><th>Measure</th><th>Left</th><th>Right</th><th>What it means</th></tr></thead><tbody></tbody></table><p class="small" id="thenSay"></p></details>
+    <details><summary>What the studies say</summary><ul id="science" class="plain"></ul></details>
+  </div>
+</section>
+</main>
+<footer>
+  <p><b>A guide, not a diagnosis.</b> Pain, numbness or an injury needs a physiotherapist or a fitter who can see you in person. Feel how your shoes clip in and out at a standstill after every change.</p>
+  <p><a href="NOTICE.txt">Licences and sources</a></p>
+</footer>
+<script src="me.js"></script>
+<script src="shared.js"></script>
+<script src="shots.js"></script>
+<script src="cleats-core.js"></script>
+<script src="cleats.js" defer></script>
+</body>
+</html>
